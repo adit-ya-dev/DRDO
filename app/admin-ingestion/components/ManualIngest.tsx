@@ -2,18 +2,54 @@
 
 "use client";
 
-import { useState } from 'react';
-import { mockDocumentUploads } from '@/lib/admin-ingestion-mock-data';
-import { DocumentUpload, FieldMapping } from '@/types/admin-ingestion';
+import { useState, useEffect } from 'react';
+
+interface DocumentUpload {
+  id: string;
+  file_name: string;
+  file_type: string;
+  file_size: number;
+  upload_date: string;
+  status: 'uploading' | 'processing' | 'completed' | 'failed';
+  progress: number;
+  documents_extracted: number;
+  errors: string[] | null;
+}
+
+interface FieldMapping {
+  sourceField: string;
+  targetField: string;
+  transformation: 'none' | 'lowercase' | 'uppercase' | 'date' | 'number' | 'json';
+  required: boolean;
+}
 
 export default function ManualIngest() {
-  const [uploads, setUploads] = useState<DocumentUpload[]>(mockDocumentUploads);
+  const [uploads, setUploads] = useState<DocumentUpload[]>([]);
   const [dragActive, setDragActive] = useState(false);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [mappingStep, setMappingStep] = useState(false);
   const [fieldMappings, setFieldMappings] = useState<FieldMapping[]>([
     { sourceField: '', targetField: '', transformation: 'none', required: false }
   ]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    async function fetchUploads() {
+      try {
+        const response = await fetch('/api/admin-ingestion/uploads');
+        if (response.ok) {
+          const data = await response.json();
+          setUploads(data.uploads || []);
+        }
+      } catch (err) {
+        console.error('Error fetching uploads:', err);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    fetchUploads();
+  }, []);
 
   const handleDrag = (e: React.DragEvent) => {
     e.preventDefault();
@@ -40,39 +76,36 @@ export default function ManualIngest() {
     setMappingStep(true);
   };
 
-  const handleUpload = () => {
+  const handleUpload = async () => {
     if (!selectedFile) return;
 
-    const newUpload: DocumentUpload = {
-      id: `upload-${Date.now()}`,
-      fileName: selectedFile.name,
-      fileType: (selectedFile.name.split('.').pop() || '') as any,
-      fileSize: selectedFile.size,
-      uploadDate: new Date(),
-      status: 'uploading',
-      progress: 0,
-      documentsExtracted: 0
-    };
+    try {
+      const formData = new FormData();
+      formData.append('file', selectedFile);
+      formData.append('mappings', JSON.stringify(fieldMappings));
 
-    setUploads([newUpload, ...uploads]);
-    setMappingStep(false);
-    setSelectedFile(null);
+      const response = await fetch('/api/admin-ingestion/uploads', {
+        method: 'POST',
+        body: formData
+      });
 
-    // Simulate upload progress
-    simulateUpload(newUpload.id);
-  };
+      if (!response.ok) throw new Error('Upload failed');
 
-  const simulateUpload = (uploadId: string) => {
-    let progress = 0;
-    const interval = setInterval(() => {
-      progress += 10;
-      setUploads(prev => prev.map(u => 
-        u.id === uploadId 
-          ? { ...u, progress, status: progress >= 100 ? 'completed' : 'processing' as any, documentsExtracted: Math.floor(progress * 12.5) }
-          : u
-      ));
-      if (progress >= 100) clearInterval(interval);
-    }, 500);
+      const data = await response.json();
+      
+      // Add to uploads list
+      setUploads([data.upload, ...uploads]);
+      
+      // Reset form
+      setMappingStep(false);
+      setSelectedFile(null);
+      setFieldMappings([{ sourceField: '', targetField: '', transformation: 'none', required: false }]);
+
+      alert('File uploaded successfully!');
+    } catch (err) {
+      console.error('Error uploading file:', err);
+      alert('Failed to upload file');
+    }
   };
 
   const addFieldMapping = () => {
@@ -115,13 +148,6 @@ export default function ManualIngest() {
           </svg>
         );
       case 'json':
-        return (
-          <svg className="w-8 h-8" viewBox="0 0 24 24" fill="none" aria-hidden>
-            <path d="M8 7l-3 5 3 5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
-            <path d="M16 7l3 5-3 5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
-            <path d="M12 5v14" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
-          </svg>
-        );
       case 'xml':
         return (
           <svg className="w-8 h-8" viewBox="0 0 24 24" fill="none" aria-hidden>
@@ -347,71 +373,79 @@ export default function ManualIngest() {
       <div className="bg-card rounded-xl border border-border p-6">
         <h2 className="text-xl font-semibold text-white mb-4">Recent Uploads</h2>
         
-        <div className="space-y-3">
-          {uploads.map((upload) => (
-            <div key={upload.id} className="bg-background border border-border rounded-lg p-4">
-              <div className="flex items-center justify-between mb-3">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-md bg-muted/10 flex items-center justify-center text-white">
-                    {renderFileIcon(upload.fileType)}
+        {loading ? (
+          <div className="text-center py-8 text-muted-foreground">Loading uploads...</div>
+        ) : (
+          <div className="space-y-3">
+            {uploads.length === 0 ? (
+              <div className="text-center py-8 text-muted-foreground">No uploads yet</div>
+            ) : (
+              uploads.map((upload) => (
+                <div key={upload.id} className="bg-background border border-border rounded-lg p-4">
+                  <div className="flex items-center justify-between mb-3">
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-md bg-muted/10 flex items-center justify-center text-white">
+                        {renderFileIcon(upload.file_type)}
+                      </div>
+                      <div>
+                        <p className="font-medium text-white">{upload.file_name}</p>
+                        <p className="text-sm text-muted-foreground">
+                          {formatFileSize(upload.file_size)} • {new Date(upload.upload_date).toLocaleString()}
+                        </p>
+                      </div>
+                    </div>
+                    <span className={`px-2 py-1 text-xs font-medium rounded-full border ${
+                      upload.status === 'completed' 
+                        ? 'bg-green-500/20 text-green-400 border-green-500/50'
+                        : upload.status === 'failed'
+                        ? 'bg-red-500/20 text-red-400 border-red-500/50'
+                        : 'bg-blue-500/20 text-blue-400 border-blue-500/50'
+                    }`}>
+                      {upload.status}
+                    </span>
                   </div>
-                  <div>
-                    <p className="font-medium text-white">{upload.fileName}</p>
-                    <p className="text-sm text-muted-foreground">
-                      {formatFileSize(upload.fileSize)} • {upload.uploadDate.toLocaleString()}
-                    </p>
-                  </div>
-                </div>
-                <span className={`px-2 py-1 text-xs font-medium rounded-full border ${
-                  upload.status === 'completed' 
-                    ? 'bg-green-500/20 text-green-400 border-green-500/50'
-                    : upload.status === 'failed'
-                    ? 'bg-red-500/20 text-red-400 border-red-500/50'
-                    : 'bg-blue-500/20 text-blue-400 border-blue-500/50'
-                }`}>
-                  {upload.status}
-                </span>
-              </div>
 
-              {(upload.status === 'uploading' || upload.status === 'processing') && (
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs text-muted-foreground">Processing</span>
-                    <span className="text-xs text-muted-foreground">{upload.progress}%</span>
-                  </div>
-                  <div className="w-full bg-card rounded-full h-2">
-                    <div
-                      className="bg-blue-500 h-2 rounded-full transition-all duration-300"
-                      style={{ width: `${upload.progress}%` }}
-                    />
-                  </div>
-                </div>
-              )}
+                  {(upload.status === 'uploading' || upload.status === 'processing') && (
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs text-muted-foreground">Processing</span>
+                        <span className="text-xs text-muted-foreground">{upload.progress}%</span>
+                      </div>
+                      <div className="w-full bg-card rounded-full h-2">
+                        <div
+                          className="bg-blue-500 h-2 rounded-full transition-all duration-300"
+                          style={{ width: `${upload.progress}%` }}
+                        />
+                      </div>
+                    </div>
+                  )}
 
-              {upload.status === 'completed' && (
-                <div className="flex items-center justify-between">
-                  <p className="text-sm text-green-400">
-                    ✓ {upload.documentsExtracted} documents extracted
-                  </p>
-                  <button className="text-sm text-blue-400 hover:text-blue-300 transition-colors">
-                    View Documents →
-                  </button>
-                </div>
-              )}
+                  {upload.status === 'completed' && (
+                    <div className="flex items-center justify-between">
+                      <p className="text-sm text-green-400">
+                        ✓ {upload.documents_extracted} documents extracted
+                      </p>
+                      <button className="text-sm text-blue-400 hover:text-blue-300 transition-colors">
+                        View Documents →
+                      </button>
+                    </div>
+                  )}
 
-              {upload.errors && upload.errors.length > 0 && (
-                <div className="mt-3 p-2 bg-red-500/10 border border-red-500/30 rounded">
-                  {upload.errors.map((error, idx) => (
-                    <p key={idx} className="text-xs text-red-400 flex items-center gap-2">
-                      <WarningInline />
-                      <span>{error}</span>
-                    </p>
-                  ))}
+                  {upload.errors && upload.errors.length > 0 && (
+                    <div className="mt-3 p-2 bg-red-500/10 border border-red-500/30 rounded">
+                      {upload.errors.map((error, idx) => (
+                        <p key={idx} className="text-xs text-red-400 flex items-center gap-2">
+                          <WarningInline />
+                          <span>{error}</span>
+                        </p>
+                      ))}
+                    </div>
+                  )}
                 </div>
-              )}
-            </div>
-          ))}
-        </div>
+              ))
+            )}
+          </div>
+        )}
       </div>
     </div>
   );

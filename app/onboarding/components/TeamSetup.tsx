@@ -1,22 +1,83 @@
 "use client";
 
-import { useState } from "react";
-import { mockTeamConfigurations } from "@/lib/onboarding-mock-data";
+import { useState, useEffect } from "react";
+import { fetchTeamConfigurations, inviteTeamMember } from "@/lib/onboarding-api";
+import type { TeamConfiguration } from "@/types/onboarding";
 
 export default function TeamSetup() {
-  const [configurations] = useState(mockTeamConfigurations);
+  const [configurations, setConfigurations] = useState<TeamConfiguration[]>([]);
   const [selectedConfig, setSelectedConfig] = useState<string | null>(null);
-  const [teamMembers, setTeamMembers] = useState<string[]>([""]);
+  const [teamMembers, setTeamMembers] = useState<Array<{ email: string; role: "admin" | "editor" | "viewer" }>>([
+    { email: "", role: "editor" },
+  ]);
+  const [loading, setLoading] = useState(true);
+  const [sending, setSending] = useState(false);
+
+  useEffect(() => {
+    loadConfigurations();
+  }, []);
+
+  const loadConfigurations = async () => {
+    setLoading(true);
+    try {
+      const { configurations: fetchedConfigs } = await fetchTeamConfigurations();
+      setConfigurations(fetchedConfigs);
+    } catch (error) {
+      console.error("Failed to load team configurations:", error);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handleAddMember = () => {
-    setTeamMembers([...teamMembers, ""]);
+    setTeamMembers([...teamMembers, { email: "", role: "editor" }]);
   };
 
-  const handleUpdateMember = (index: number, value: string) => {
+  const handleUpdateMember = (index: number, field: "email" | "role", value: string) => {
     const updated = [...teamMembers];
-    updated[index] = value;
+    if (field === "email") {
+      updated[index].email = value;
+    } else {
+      updated[index].role = value as "admin" | "editor" | "viewer";
+    }
     setTeamMembers(updated);
   };
+
+  const handleRemoveMember = (index: number) => {
+    setTeamMembers(teamMembers.filter((_, i) => i !== index));
+  };
+
+  const handleSendInvitations = async () => {
+    const validMembers = teamMembers.filter((m) => m.email.trim() && m.email.includes("@"));
+
+    if (validMembers.length === 0) {
+      alert("Please enter at least one valid email address");
+      return;
+    }
+
+    setSending(true);
+    try {
+      for (const member of validMembers) {
+        await inviteTeamMember(member.email, member.role);
+      }
+
+      alert(`Successfully sent ${validMembers.length} invitation(s)!`);
+      setTeamMembers([{ email: "", role: "editor" }]);
+    } catch (error) {
+      console.error("Failed to send invitations:", error);
+      alert("Failed to send some invitations. Please try again.");
+    } finally {
+      setSending(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center py-12">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-zinc-800"></div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -73,21 +134,46 @@ export default function TeamSetup() {
               <input
                 type="email"
                 placeholder="Enter email address"
-                value={member}
-                onChange={(e) => handleUpdateMember(index, e.target.value)}
+                value={member.email}
+                onChange={(e) => handleUpdateMember(index, "email", e.target.value)}
                 className="flex-1 px-3 py-2 bg-white dark:bg-black border border-zinc-300 dark:border-zinc-700 rounded text-black dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-zinc-500"
               />
-              <select className="px-3 py-2 bg-white dark:bg-black border border-zinc-300 dark:border-zinc-700 rounded text-black dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-zinc-500">
-                <option>Admin</option>
-                <option>Editor</option>
-                <option>Viewer</option>
+              <select
+                value={member.role}
+                onChange={(e) => handleUpdateMember(index, "role", e.target.value)}
+                className="px-3 py-2 bg-white dark:bg-black border border-zinc-300 dark:border-zinc-700 rounded text-black dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-zinc-500"
+              >
+                <option value="admin">Admin</option>
+                <option value="editor">Editor</option>
+                <option value="viewer">Viewer</option>
               </select>
+              {teamMembers.length > 1 && (
+                <button
+                  onClick={() => handleRemoveMember(index)}
+                  className="px-3 py-2 text-zinc-400 hover:text-red-600 transition-colors"
+                >
+                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                  </svg>
+                </button>
+              )}
             </div>
           ))}
         </div>
 
-        <button className="w-full mt-4 px-4 py-2 bg-zinc-800 text-white rounded-lg hover:bg-zinc-700 transition-colors">
-          Send Invitations
+        <button
+          onClick={handleSendInvitations}
+          disabled={sending}
+          className="w-full mt-4 px-4 py-2 bg-zinc-800 text-white rounded-lg hover:bg-zinc-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2"
+        >
+          {sending ? (
+            <>
+              <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+              Sending Invitations...
+            </>
+          ) : (
+            "Send Invitations"
+          )}
         </button>
       </div>
     </div>

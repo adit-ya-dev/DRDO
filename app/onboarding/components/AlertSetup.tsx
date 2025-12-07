@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { saveAlertConfiguration } from "@/lib/onboarding-api";
 
 export default function AlertSetup() {
   const [alertTypes, setAlertTypes] = useState({
@@ -17,6 +18,10 @@ export default function AlertSetup() {
     inApp: true,
     slack: false,
   });
+  
+  const [slackWebhookUrl, setSlackWebhookUrl] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [saveSuccess, setSaveSuccess] = useState(false);
 
   const handleToggleAlertType = (type: keyof typeof alertTypes) => {
     setAlertTypes((prev) => ({ ...prev, [type]: !prev[type] }));
@@ -24,6 +29,27 @@ export default function AlertSetup() {
 
   const handleToggleChannel = (channel: keyof typeof channels) => {
     setChannels((prev) => ({ ...prev, [channel]: !prev[channel] }));
+  };
+
+  const handleSave = async () => {
+    setSaving(true);
+    setSaveSuccess(false);
+    
+    try {
+      await saveAlertConfiguration({
+        alertTypes,
+        frequency,
+        channels,
+        slackWebhookUrl: channels.slack ? slackWebhookUrl : undefined,
+      });
+      
+      setSaveSuccess(true);
+      setTimeout(() => setSaveSuccess(false), 3000);
+    } catch (error) {
+      console.error("Failed to save alert configuration:", error);
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -247,6 +273,8 @@ export default function AlertSetup() {
                   <input
                     type="text"
                     placeholder="Enter Slack webhook URL"
+                    value={slackWebhookUrl}
+                    onChange={(e) => setSlackWebhookUrl(e.target.value)}
                     className="w-full px-3 py-2 bg-white dark:bg-black border border-zinc-300 dark:border-zinc-700 rounded text-black dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-zinc-500"
                   />
                 </div>
@@ -276,6 +304,29 @@ export default function AlertSetup() {
           </li>
         </ul>
       </div>
+
+      {/* Save Button */}
+      <button
+        onClick={handleSave}
+        disabled={saving}
+        className="w-full px-4 py-2 bg-zinc-800 text-white rounded-lg hover:bg-zinc-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2"
+      >
+        {saving ? (
+          <>
+            <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+            Saving...
+          </>
+        ) : saveSuccess ? (
+          <>
+            <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+              <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z" />
+            </svg>
+            Saved Successfully
+          </>
+        ) : (
+          "Save Alert Configuration"
+        )}
+      </button>
     </div>
   );
 }

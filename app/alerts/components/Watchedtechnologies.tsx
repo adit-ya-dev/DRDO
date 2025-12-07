@@ -11,7 +11,26 @@ import {
   TrendingUp,
   X,
 } from 'lucide-react';
-import { WatchedTechnology, TechUpdate } from '@/types/alerts';
+
+interface TechUpdate {
+  id: string;
+  type: 'patent' | 'publication' | 'funding' | 'news' | 'signal';
+  title: string;
+  description: string;
+  timestamp: string;
+  severity: 'critical' | 'high' | 'medium' | 'low';
+  url: string | null;
+}
+
+interface WatchedTechnology {
+  id: string;
+  name: string;
+  domain: string;
+  alerts_enabled: boolean;
+  update_count: number;
+  last_update: string;
+  recent_changes?: TechUpdate[];
+}
 
 interface WatchedTechnologiesProps {
   technologies: WatchedTechnology[];
@@ -125,13 +144,13 @@ function TechnologyCard({
             <button
               onClick={onToggleAlerts}
               className={`p-2 rounded-lg transition-colors ${
-                technology.alertsEnabled
+                technology.alerts_enabled
                   ? 'bg-primary/10 text-primary hover:bg-primary/20'
                   : 'hover:bg-accent'
               }`}
-              title={technology.alertsEnabled ? 'Alerts enabled' : 'Alerts disabled'}
+              title={technology.alerts_enabled ? 'Alerts enabled' : 'Alerts disabled'}
             >
-              {technology.alertsEnabled ? (
+              {technology.alerts_enabled ? (
                 <Bell className="h-4 w-4" />
               ) : (
                 <BellOff className="h-4 w-4" />
@@ -151,36 +170,36 @@ function TechnologyCard({
         <div className="flex items-center gap-4 text-xs text-muted-foreground mb-3">
           <div className="flex items-center gap-1">
             <TrendingUp className="h-3.5 w-3.5" />
-            <span>{technology.updateCount} updates</span>
+            <span>{technology.update_count} updates</span>
           </div>
-          <div>Last: {getTimeSince(technology.lastUpdate)}</div>
+          <div>Last: {getTimeSince(technology.last_update)}</div>
         </div>
 
         {/* Recent Changes Preview */}
-        {technology.recentChanges.length > 0 && (
+        {technology.recent_changes && technology.recent_changes.length > 0 && (
           <div className="mb-3">
             <div className="text-xs font-medium text-muted-foreground mb-2">
               Latest Update:
             </div>
-            <UpdatePreview update={technology.recentChanges[0]} />
+            <UpdatePreview update={technology.recent_changes[0]} />
           </div>
         )}
 
         {/* Expand Button */}
-        {technology.recentChanges.length > 1 && (
+        {technology.recent_changes && technology.recent_changes.length > 1 && (
           <button
             onClick={onToggleExpand}
             className="w-full text-xs text-primary hover:underline text-center py-2"
           >
-            {isExpanded ? 'Show Less' : `View All ${technology.recentChanges.length} Updates`}
+            {isExpanded ? 'Show Less' : `View All ${technology.recent_changes.length} Updates`}
           </button>
         )}
       </div>
 
       {/* Expanded Content */}
-      {isExpanded && technology.recentChanges.length > 1 && (
+      {isExpanded && technology.recent_changes && technology.recent_changes.length > 1 && (
         <div className="border-t border-border p-4 space-y-3 bg-accent/20">
-          {technology.recentChanges.slice(1).map((update) => (
+          {technology.recent_changes.slice(1).map((update) => (
             <UpdatePreview key={update.id} update={update} />
           ))}
         </div>

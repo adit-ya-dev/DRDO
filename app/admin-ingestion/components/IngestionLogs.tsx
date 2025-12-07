@@ -3,8 +3,19 @@
 "use client";
 
 import { useState, useEffect } from 'react';
-import { mockIngestionLogs } from '@/lib/admin-ingestion-mock-data';
-import { IngestionLog } from '@/types/admin-ingestion';
+
+interface IngestionLog {
+  id: string;
+  timestamp: string;
+  level: 'info' | 'warning' | 'error';
+  connector_id: string | null;
+  message: string;
+  details: any;
+  document_id: string | null;
+  retryable: boolean;
+  retry_count: number;
+  max_retries: number;
+}
 
 interface IngestionLogsProps {
   limit?: number;
@@ -62,45 +73,63 @@ function PauseIcon() {
 }
 
 export default function IngestionLogs({ limit }: IngestionLogsProps) {
-  const [logs, setLogs] = useState<IngestionLog[]>(mockIngestionLogs);
+  const [logs, setLogs] = useState<IngestionLog[]>([]);
   const [filterLevel, setFilterLevel] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [autoRefresh, setAutoRefresh] = useState(true);
+  const [loading, setLoading] = useState(true);
 
-  // Simulate real-time log updates
   useEffect(() => {
-    if (!autoRefresh) return;
+    async function fetchLogs() {
+      try {
+        const params = new URLSearchParams();
+        if (filterLevel !== 'all') {
+          params.append('level', filterLevel);
+        }
+        if (limit) {
+          params.append('limit', limit.toString());
+        }
 
-    const interval = setInterval(() => {
-      const newLog: IngestionLog = {
-        id: `log-${Date.now()}`,
-        timestamp: new Date(),
-        level: ['info', 'warning', 'error'][Math.floor(Math.random() * 3)] as any,
-        connectorId: `conn-00${Math.floor(Math.random() * 5) + 1}`,
-        message: [
-          'Processing batch of documents',
-          'Rate limit warning',
-          'Successfully indexed documents',
-          'Connection established',
-          'Retrying failed request'
-        ][Math.floor(Math.random() * 5)],
-        retryable: Math.random() > 0.5,
-        retryCount: 0,
-        maxRetries: 3
-      };
+        const response = await fetch(`/api/admin-ingestion/logs?${params}`);
+        if (response.ok) {
+          const data = await response.json();
+          setLogs(data.logs || []);
+        }
+      } catch (err) {
+        console.error('Error fetching logs:', err);
+      } finally {
+        setLoading(false);
+      }
+    }
 
-      setLogs(prev => [newLog, ...prev].slice(0, 100));
-    }, 5000);
+    fetchLogs();
 
-    return () => clearInterval(interval);
-  }, [autoRefresh]);
+    if (autoRefresh) {
+      const interval = setInterval(fetchLogs, 5000);
+      return () => clearInterval(interval);
+    }
+  }, [filterLevel, limit, autoRefresh]);
+
+  const handleRetry = async (logId: string) => {
+    try {
+      const response = await fetch(`/api/admin-ingestion/logs/${logId}/retry`, {
+        method: 'POST'
+      });
+
+      if (response.ok) {
+        alert('Retry initiated successfully');
+      }
+    } catch (err) {
+      console.error('Error retrying operation:', err);
+      alert('Failed to retry operation');
+    }
+  };
 
   const filteredLogs = logs.filter(log => {
-    const matchesLevel = filterLevel === 'all' || log.level === filterLevel;
     const matchesSearch = log.message.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                         log.connectorId.toLowerCase().includes(searchQuery.toLowerCase());
-    return matchesLevel && matchesSearch;
-  }).slice(0, limit || logs.length);
+                         (log.connector_id && log.connector_id.toLowerCase().includes(searchQuery.toLowerCase()));
+    return matchesSearch;
+  });
 
   const getLevelColor = (level: string) => {
     switch (level) {
@@ -111,9 +140,13 @@ export default function IngestionLogs({ limit }: IngestionLogsProps) {
     }
   };
 
-  const handleRetry = (logId: string) => {
-    console.log('Retrying operation for log:', logId);
-  };
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center p-12">
+        <div className="text-muted-foreground">Loading logs...</div>
+      </div>
+    );
+  }
 
   return (
     <div className="bg-card rounded-xl border border-border p-6">
@@ -157,72 +190,80 @@ export default function IngestionLogs({ limit }: IngestionLogsProps) {
             </>
           )}
           {limit && (
-            <button className="text-sm text-blue-400 hover:text-blue-300 transition-colors">
+            <a href="/admin-ingestion?tab=logs" className="text-sm text-blue-400 hover:text-blue-300 transition-colors">
               View All →
-            </button>
+            </a>
           )}
         </div>
       </div>
 
       <div className="space-y-2 max-h-[600px] overflow-y-auto">
-        {filteredLogs.map((log) => (
-          <div
-            key={log.id}
-            className="bg-background border border-border rounded-lg p-3 hover:border-blue-500/30 transition-colors"
-          >
-            <div className="flex items-start justify-between">
-              <div className="flex items-start gap-3 flex-1">
-                <span className="mt-0.5">{renderLevelIcon(log.level)}</span>
-                <div className="flex-1">
-                  <div className="flex items-center gap-3 mb-1">
-                    <span className={`text-xs font-medium ${getLevelColor(log.level)}`}>
-                      {log.level.toUpperCase()}
-                    </span>
-                    <span className="text-xs text-muted-foreground">
-                      {log.timestamp.toLocaleTimeString()}
-                    </span>
-                    <span className="text-xs text-muted-foreground">
-                      {log.connectorId}
-                    </span>
-                  </div>
-                  <p className="text-sm text-white">{log.message}</p>
-                  
-                  {log.details && (
-                    <details className="mt-2">
-                      <summary className="text-xs text-muted-foreground cursor-pointer hover:text-white">
-                        View Details
-                      </summary>
-                      <pre className="mt-2 p-2 bg-card rounded text-xs text-gray-300 overflow-x-auto">
-                        {JSON.stringify(log.details, null, 2)}
-                      </pre>
-                    </details>
-                  )}
-
-                  {log.documentId && (
-                    <p className="text-xs text-muted-foreground mt-1">
-                      Document: {log.documentId}
-                    </p>
-                  )}
-                </div>
-              </div>
-
-              {log.level === 'error' && log.retryable && log.retryCount < log.maxRetries && (
-                <button
-                  onClick={() => handleRetry(log.id)}
-                  className="px-2 py-1 text-xs bg-blue-500/20 text-blue-400 border border-blue-500/50 rounded hover:bg-blue-500/30 transition-colors"
-                >
-                  Retry ({log.retryCount}/{log.maxRetries})
-                </button>
-              )}
-            </div>
+        {filteredLogs.length === 0 ? (
+          <div className="text-center py-8 text-muted-foreground">
+            No logs found
           </div>
-        ))}
+        ) : (
+          filteredLogs.map((log) => (
+            <div
+              key={log.id}
+              className="bg-background border border-border rounded-lg p-3 hover:border-blue-500/30 transition-colors"
+            >
+              <div className="flex items-start justify-between">
+                <div className="flex items-start gap-3 flex-1">
+                  <span className="mt-0.5">{renderLevelIcon(log.level)}</span>
+                  <div className="flex-1">
+                    <div className="flex items-center gap-3 mb-1">
+                      <span className={`text-xs font-medium ${getLevelColor(log.level)}`}>
+                        {log.level.toUpperCase()}
+                      </span>
+                      <span className="text-xs text-muted-foreground">
+                        {new Date(log.timestamp).toLocaleTimeString()}
+                      </span>
+                      {log.connector_id && (
+                        <span className="text-xs text-muted-foreground">
+                          {log.connector_id}
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-sm text-white">{log.message}</p>
+                    
+                    {log.details && (
+                      <details className="mt-2">
+                        <summary className="text-xs text-muted-foreground cursor-pointer hover:text-white">
+                          View Details
+                        </summary>
+                        <pre className="mt-2 p-2 bg-card rounded text-xs text-gray-300 overflow-x-auto">
+                          {JSON.stringify(log.details, null, 2)}
+                        </pre>
+                      </details>
+                    )}
+
+                    {log.document_id && (
+                      <p className="text-xs text-muted-foreground mt-1">
+                        Document: {log.document_id}
+                      </p>
+                    )}
+                  </div>
+                </div>
+
+                {log.level === 'error' && log.retryable && log.retry_count < log.max_retries && (
+                  <button
+                    onClick={() => handleRetry(log.id)}
+                    className="px-2 py-1 text-xs bg-blue-500/20 text-blue-400 border border-blue-500/50 rounded hover:bg-blue-500/30 transition-colors"
+                  >
+                    Retry ({log.retry_count}/{log.max_retries})
+                  </button>
+                )}
+              </div>
+            </div>
+          ))
+        )}
       </div>
 
       {!limit && (
         <div className="mt-4 flex items-center justify-between">
           <p className="text-xs text-muted-foreground">
-            Showing {filteredLogs.length} of {logs.length} logs
+            Showing {filteredLogs.length} logs
           </p>
           <button className="px-3 py-1 text-sm text-muted-foreground border border-border rounded hover:bg-background transition-colors">
             Export Logs

@@ -1,13 +1,37 @@
 "use client";
 
-import { useState } from "react";
-import { mockChecklist } from "@/lib/onboarding-mock-data";
+import { useState, useEffect } from "react";
+import { fetchChecklist, updateChecklistItem } from "@/lib/onboarding-api";
+import type { Checklist } from "@/types/onboarding";
 
 export default function ChecklistPanel() {
-  const [checklist, setChecklist] = useState(mockChecklist);
+  const [checklist, setChecklist] = useState<Checklist | null>(null);
   const [expandedItems, setExpandedItems] = useState<string[]>([]);
+  const [loading, setLoading] = useState(true);
 
-  const handleToggleItem = (itemId: string) => {
+  useEffect(() => {
+    loadChecklist();
+  }, []);
+
+  const loadChecklist = async () => {
+    setLoading(true);
+    try {
+      const { checklist: fetchedChecklist } = await fetchChecklist();
+      setChecklist(fetchedChecklist);
+    } catch (error) {
+      console.error("Failed to load checklist:", error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleToggleItem = async (itemId: string) => {
+    if (!checklist) return;
+
+    const item = checklist.items.find((i) => i.id === itemId);
+    if (!item) return;
+
+    // Optimistic update
     const updatedItems = checklist.items.map((item) =>
       item.id === itemId ? { ...item, completed: !item.completed } : item
     );
@@ -20,6 +44,14 @@ export default function ChecklistPanel() {
       items: updatedItems,
       progress,
     });
+
+    try {
+      await updateChecklistItem(itemId, !item.completed);
+    } catch (error) {
+      // Revert on error
+      setChecklist(checklist);
+      console.error("Failed to update checklist item:", error);
+    }
   };
 
   const toggleExpanded = (itemId: string) => {
@@ -29,6 +61,26 @@ export default function ChecklistPanel() {
         : [...prev, itemId]
     );
   };
+
+  if (loading) {
+    return (
+      <div className="bg-white dark:bg-black rounded-xl border border-zinc-200 dark:border-zinc-800 p-6">
+        <div className="flex items-center justify-center py-8">
+          <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-zinc-800"></div>
+        </div>
+      </div>
+    );
+  }
+
+  if (!checklist) {
+    return (
+      <div className="bg-white dark:bg-black rounded-xl border border-zinc-200 dark:border-zinc-800 p-6">
+        <p className="text-center text-zinc-500 dark:text-zinc-400">
+          Failed to load checklist
+        </p>
+      </div>
+    );
+  }
 
   return (
     <div className="bg-white dark:bg-black rounded-xl border border-zinc-200 dark:border-zinc-800 p-6">

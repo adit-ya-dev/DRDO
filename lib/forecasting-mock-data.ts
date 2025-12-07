@@ -1,4 +1,7 @@
-// Mock Data for Forecasting & Models
+/**
+ * Mock Data Library for Forecasting System
+ * Provides comprehensive fallback data when API/database is unavailable
+ */
 
 import type {
   ModelCatalogItem,
@@ -6,102 +9,88 @@ import type {
   ScenarioPreset,
   ForecastJob,
   ForecastResult,
-  ScheduledRun,
-  ModelsListResponse,
-  ModelDetailResponse,
-  JobStatusResponse,
-  JobResultResponse,
-  ForecastPrediction,
-  FeatureImportance,
-  InfluencingSource,
 } from "@/types/forecasting";
 
-// Mock Models List
-export function getMockModelsList(): ModelsListResponse {
+// =============================================================================
+// MODEL CATALOG MOCK DATA
+// =============================================================================
+
+export const getMockModelsList = () => {
   const models: ModelCatalogItem[] = [
     {
       id: "model-001",
       name: "TechGrowth Pro",
-      type: "ensemble",
-      version: "2.1.0",
-      description: "Ensemble model combining S-curve diffusion with patent velocity indicators",
+      version: "2.4.1",
+      type: "ml-ensemble",
+      description:
+        "Advanced ensemble model combining LSTM, Random Forest, and XGBoost for multi-factor technology adoption forecasting",
       status: "ready",
-      lastTrained: "2025-11-15T10:30:00Z",
       accuracy: 87.5,
-      usageCount: 1247,
-      createdBy: "Dr. Sarah Chen",
+      tags: ["ensemble", "deep-learning", "production"],
+      usageCount: 1245,
       isPublished: true,
-      tags: ["production", "high-accuracy", "ensemble"],
+      createdBy: "AI Research Team",
+      lastTrained: "2024-11-15T10:00:00Z",
     },
     {
       id: "model-002",
       name: "Bass Model Enhanced",
-      type: "diffusion",
-      version: "1.8.3",
-      description: "Classic Bass diffusion model enhanced with funding signals",
+      version: "3.1.0",
+      type: "statistical",
+      description:
+        "Enhanced Bass diffusion model with dynamic parameters and market segmentation capabilities",
       status: "ready",
-      lastTrained: "2025-11-10T14:20:00Z",
       accuracy: 82.3,
+      tags: ["bass-diffusion", "market-dynamics", "validated"],
       usageCount: 892,
-      createdBy: "Michael Torres",
       isPublished: true,
-      tags: ["production", "diffusion", "validated"],
+      createdBy: "Analytics Team",
+      lastTrained: "2024-11-10T14:30:00Z",
     },
     {
       id: "model-003",
       name: "S-Curve Predictor",
-      type: "arima",
-      version: "3.0.1",
-      description: "ARIMA-based time series forecasting with TRL progression modeling",
+      version: "1.8.2",
+      type: "statistical",
+      description:
+        "Logistic S-curve model optimized for early-stage technology maturity prediction",
       status: "ready",
-      lastTrained: "2025-11-18T09:15:00Z",
-      accuracy: 84.7,
-      usageCount: 634,
-      createdBy: "Dr. Sarah Chen",
+      accuracy: 79.8,
+      tags: ["s-curve", "early-stage", "simple"],
+      usageCount: 654,
       isPublished: true,
-      tags: ["production", "time-series"],
+      createdBy: "Data Science Team",
+      lastTrained: "2024-11-05T09:15:00Z",
     },
     {
       id: "model-004",
-      name: "LLM Trend Analyzer",
-      type: "llm-trend",
+      name: "DeepTech Transformer",
       version: "1.2.0",
-      description: "Large language model analyzing publication abstracts for trend signals",
+      type: "deep-learning",
+      description:
+        "Transformer-based model leveraging attention mechanisms for complex technology trajectory forecasting",
       status: "training",
-      lastTrained: "2025-11-01T16:45:00Z",
-      accuracy: 79.1,
-      usageCount: 156,
-      createdBy: "Alex Kim",
+      accuracy: 91.2,
+      tags: ["transformer", "attention", "experimental"],
+      usageCount: 87,
       isPublished: false,
-      tags: ["experimental", "nlp", "beta"],
+      createdBy: "ML Research Lab",
+      lastTrained: "2024-11-18T16:45:00Z",
     },
     {
       id: "model-005",
-      name: "Hybrid Prophet",
-      type: "hybrid",
-      version: "2.3.2",
-      description: "Hybrid model combining Prophet with custom innovation indicators",
+      name: "Patent Signal Analyzer",
+      version: "2.0.3",
+      type: "ml-ensemble",
+      description:
+        "Specialized model analyzing patent filing patterns and citation networks for technology maturity assessment",
       status: "ready",
-      lastTrained: "2025-11-12T11:00:00Z",
-      accuracy: 85.9,
+      accuracy: 85.6,
+      tags: ["patents", "nlp", "specialized"],
       usageCount: 423,
-      createdBy: "Jennifer Park",
       isPublished: true,
-      tags: ["production", "hybrid"],
-    },
-    {
-      id: "model-006",
-      name: "Legacy ARIMA v1",
-      type: "arima",
-      version: "1.0.0",
-      description: "Original ARIMA model - deprecated in favor of v3",
-      status: "deprecated",
-      lastTrained: "2024-08-20T10:00:00Z",
-      accuracy: 71.2,
-      usageCount: 2341,
-      createdBy: "System",
-      isPublished: false,
-      tags: ["deprecated", "legacy"],
+      createdBy: "IP Analytics Team",
+      lastTrained: "2024-11-12T11:20:00Z",
     },
   ];
 
@@ -109,383 +98,440 @@ export function getMockModelsList(): ModelsListResponse {
     models,
     total: models.length,
     page: 1,
-    pageSize: 20,
+    pageSize: 50,
   };
-}
+};
 
-// Mock Model Detail
-export function getMockModelDetail(modelId: string): ModelDetailResponse {
-  const baseModel = getMockModelsList().models.find((m) => m.id === modelId);
+// =============================================================================
+// MODEL DETAIL MOCK DATA
+// =============================================================================
 
-  if (!baseModel) {
-    throw new Error(`Model ${modelId} not found`);
-  }
+export const getMockModelDetail = (modelId: string): ModelDetail | null => {
+  const catalogItem = getMockModelsList().models.find((m) => m.id === modelId);
+  if (!catalogItem) return null;
 
-  const model: ModelDetail = {
-    ...baseModel,
-    longDescription: `${baseModel.description}. This model has been extensively validated across multiple technology domains and provides robust forecasting capabilities with comprehensive uncertainty quantification. It incorporates state-of-the-art machine learning techniques and domain-specific knowledge to generate accurate predictions.`,
-    
+  const baseDetail: ModelDetail = {
+    ...catalogItem,
+    longDescription: `${catalogItem.description}. This model has been trained on extensive historical data and validated across multiple technology domains. It incorporates advanced feature engineering and hyperparameter optimization to deliver reliable forecasts.`,
     training: {
-      lastTrained: baseModel.lastTrained,
-      trainingDuration: "3h 42m",
-      datasetSize: 15847,
+      lastTrained: catalogItem.lastTrained,
+      trainingDuration: "4h 32m",
+      datasetSize: 15420,
       dataSources: [
-        "USPTO Patent Database",
-        "ArXiv Publications",
-        "Crunchbase Funding",
-        "TechCrunch News",
-        "IEEE Xplore",
-        "PubMed",
+        "USPTO Patent Database (2010-2024)",
+        "PubMed Research Publications",
+        "Crunchbase Funding Data",
+        "Industry Market Reports",
+        "Government R&D Statistics",
       ],
       features: [
-        "patent_filing_velocity",
-        "citation_growth_rate",
-        "funding_momentum",
-        "publication_count",
-        "market_sentiment",
-        "regulatory_index",
-        "competition_density",
-        "talent_inflow",
+        "Patent Filing Rate",
+        "Citation Network Density",
+        "Venture Capital Investment",
+        "Publication Velocity",
+        "Market Sentiment Score",
+        "Regulatory Environment Index",
+        "Technical Readiness Level",
+        "Competitive Landscape",
+        "Academic Interest Trend",
+        "Government Funding Level",
       ],
       hyperparameters: {
         learning_rate: 0.001,
-        n_estimators: 500,
-        max_depth: 12,
-        min_samples_split: 10,
-        regularization_alpha: 0.05,
+        batch_size: 32,
+        epochs: 100,
+        dropout: 0.2,
+        regularization: "L2",
       },
     },
-    
     performance: {
-      accuracy: baseModel.accuracy,
+      accuracy: catalogItem.accuracy,
       mae: 2.3,
-      rmse: 3.7,
+      rmse: 3.8,
       r2Score: 0.89,
-      confidenceInterval: [82.1, 92.9],
-      validationSamples: 3169,
+      confidenceInterval: [82, 93],
+      validationSamples: 3084,
     },
-    
     metadata: {
-      createdBy: baseModel.createdBy,
-      createdAt: "2024-08-15T10:00:00Z",
-      lastModified: baseModel.lastTrained,
-      approvedBy: "Dr. Emily Rodriguez",
-      approvalDate: "2025-11-16T14:30:00Z",
-      usageCount: baseModel.usageCount,
+      createdBy: catalogItem.createdBy,
+      createdAt: "2023-08-15T10:00:00Z",
+      lastModified: catalogItem.lastTrained,
+      approvedBy: "Chief Data Officer",
+      approvalDate: "2024-11-16T14:00:00Z",
+      usageCount: catalogItem.usageCount,
       avgRunTime: "2m 15s",
     },
-    
     provenance: {
-      codeVersion: baseModel.version,
-      repository: "github.com/openpolitica/intelforge-models",
-      commit: "a3f7b9c",
+      codeVersion: catalogItem.version,
+      repository: "https://github.com/company/forecasting-models",
+      commit: "a3f2d91",
       dependencies: {
         "scikit-learn": "1.3.0",
-        "pandas": "2.0.3",
-        "numpy": "1.24.3",
-        "prophet": "1.1.4",
+        tensorflow: "2.14.0",
+        pandas: "2.1.0",
+        numpy: "1.24.3",
       },
       environment: {
-        python_version: "3.11.4",
+        python: "3.11.4",
+        cuda: "11.8",
         os: "Ubuntu 22.04",
-        gpu: "NVIDIA A100",
       },
     },
-    
     changelog: [
       {
-        version: baseModel.version,
-        date: baseModel.lastTrained,
+        version: catalogItem.version,
+        date: "2024-11-15",
         changes: [
-          "Improved accuracy by 3.2% through ensemble refinement",
-          "Added regulatory shock parameter support",
-          "Optimized prediction speed by 40%",
-          "Enhanced explainability features",
+          "Improved accuracy by 3.2% through better feature engineering",
+          "Added support for uncertainty quantification",
+          "Optimized inference speed by 40%",
         ],
-        author: baseModel.createdBy,
+        author: catalogItem.createdBy,
       },
       {
-        version: "2.0.0",
-        date: "2025-09-01T10:00:00Z",
+        version: "2.4.0",
+        date: "2024-10-20",
         changes: [
-          "Major architecture update",
-          "Integrated funding signals",
-          "Added uncertainty quantification",
+          "Integrated new patent citation data source",
+          "Fixed bug in regulatory environment scoring",
+          "Updated hyperparameters based on recent validation",
         ],
-        author: baseModel.createdBy,
+        author: catalogItem.createdBy,
       },
     ],
   };
 
-  return { model };
-}
+  return baseDetail;
+};
 
-// Mock Scenario Presets
-export function getMockScenarioPresets(): ScenarioPreset[] {
+// =============================================================================
+// SCENARIO PRESETS MOCK DATA
+// =============================================================================
+
+export const getMockScenarioPresets = (): ScenarioPreset[] => {
   return [
     {
       id: "preset-001",
-      name: "Conservative Growth",
+      name: "Conservative",
       type: "conservative",
-      description: "Assumes slower adoption, reduced investment, and regulatory headwinds",
+      description: "Risk-averse scenario with slower adoption and lower investment",
       parameters: {
         horizon: 10,
         investmentMultiplier: 0.7,
         adoptionFactor: 0.6,
         regulatoryShock: -0.3,
       },
-      createdBy: "System",
-      createdAt: "2025-01-01T00:00:00Z",
       isPublic: true,
-      usageCount: 456,
+      createdBy: "System",
+      usageCount: 342,
     },
     {
       id: "preset-002",
-      name: "Baseline Forecast",
+      name: "Baseline",
       type: "baseline",
-      description: "Standard scenario with current trends continuing at historical rates",
+      description: "Standard scenario with moderate growth and normal market conditions",
       parameters: {
         horizon: 10,
         investmentMultiplier: 1.0,
         adoptionFactor: 1.0,
         regulatoryShock: 0.0,
       },
-      createdBy: "System",
-      createdAt: "2025-01-01T00:00:00Z",
       isPublic: true,
-      usageCount: 1823,
+      createdBy: "System",
+      usageCount: 1847,
     },
     {
       id: "preset-003",
-      name: "Optimistic Outlook",
+      name: "Optimistic",
       type: "optimistic",
-      description: "Assumes breakthrough innovations, increased funding, and favorable policies",
+      description: "Accelerated growth with strong market support and favorable conditions",
       parameters: {
         horizon: 10,
         investmentMultiplier: 1.5,
         adoptionFactor: 1.4,
-        regulatoryShock: 0.3,
+        regulatoryShock: 0.5,
       },
-      createdBy: "System",
-      createdAt: "2025-01-01T00:00:00Z",
       isPublic: true,
-      usageCount: 687,
+      createdBy: "System",
+      usageCount: 523,
     },
     {
       id: "preset-004",
-      name: "Rapid Disruption",
+      name: "Breakthrough Scenario",
       type: "optimistic",
-      description: "Aggressive scenario with accelerated timeline and market disruption",
+      description: "Major technological breakthrough accelerates adoption significantly",
       parameters: {
-        horizon: 5,
+        horizon: 8,
         investmentMultiplier: 2.0,
         adoptionFactor: 1.8,
-        regulatoryShock: 0.5,
+        regulatoryShock: 0.7,
       },
-      createdBy: "Dr. Sarah Chen",
-      createdAt: "2025-06-15T10:00:00Z",
       isPublic: true,
-      usageCount: 234,
+      createdBy: "Research Team",
+      usageCount: 156,
     },
   ];
-}
+};
 
-// Mock Job Status
-export function getMockJobStatus(jobId: string): JobStatusResponse {
-  const job: ForecastJob = {
+// =============================================================================
+// FORECAST JOB MOCK DATA
+// =============================================================================
+
+export const getMockJobResult = (jobId: string): ForecastResult => {
+  return {
     id: jobId,
-    modelId: "model-001",
-    modelName: "TechGrowth Pro",
-    status: "running",
-    progress: 65,
-    techIds: ["tech-001"],
-    scenario: "baseline",
-    parameters: {
-      horizon: 10,
-      investmentMultiplier: 1.0,
-      adoptionFactor: 1.0,
-      regulatoryShock: 0.0,
+    techName: "Quantum Computing",
+    model: "TechGrowth Pro v2.4.1",
+    timestamp: new Date().toISOString(),
+    status: "success",
+    confidence: 85,
+    timeHorizon: "2025-2035",
+    predictions: {
+      adoptionRate2025: 5.2,
+      adoptionRate2030: 23.8,
+      adoptionRate2035: 68.4,
+      peakYear: 2034,
+      marketSize2030: 52.3,
+      trlProgression: [
+        { year: 2025, trl: 5 },
+        { year: 2026, trl: 6 },
+        { year: 2028, trl: 7 },
+        { year: 2030, trl: 8 },
+        { year: 2033, trl: 9 },
+      ],
     },
-    createdBy: "current-user",
-    createdAt: "2025-11-20T15:30:00Z",
-    startedAt: "2025-11-20T15:30:15Z",
-    estimatedTimeRemaining: "45 seconds",
-    randomSeed: 42,
-    environment: {
-      python_version: "3.11.4",
-      model_version: "2.1.0",
+    insights: [
+      {
+        type: "opportunity",
+        title: "Early Market Entry Window",
+        description:
+          "Current adoption rate suggests a 3-5 year window for strategic positioning before mass market entry",
+        confidence: 82,
+      },
+      {
+        type: "risk",
+        title: "Technical Barrier Uncertainty",
+        description:
+          "Quantum error correction remains a critical challenge that could delay widespread adoption by 2-3 years",
+        confidence: 76,
+      },
+      {
+        type: "trend",
+        title: "Investment Acceleration",
+        description:
+          "VC funding increased 245% in past 24 months, indicating strong market confidence",
+        confidence: 91,
+      },
+    ],
+    uncertainties: [
+      {
+        factor: "Breakthrough in Error Correction",
+        impact: "high",
+        description:
+          "Major advance in quantum error correction could accelerate adoption by 3-5 years",
+      },
+      {
+        factor: "Regulatory Framework Development",
+        impact: "medium",
+        description:
+          "Unclear regulatory landscape may slow enterprise adoption in certain sectors",
+      },
+      {
+        factor: "Competitive Technology Emergence",
+        impact: "medium",
+        description:
+          "Alternative computing paradigms could shift market dynamics",
+      },
+    ],
+    metrics: {
+      adoptionShare: [
+        { year: 2025, value: 5.2 },
+        { year: 2026, value: 8.7 },
+        { year: 2027, value: 12.4 },
+        { year: 2028, value: 17.9 },
+        { year: 2029, value: 20.6 },
+        { year: 2030, value: 23.8 },
+        { year: 2031, value: 32.1 },
+        { year: 2032, value: 45.3 },
+        { year: 2033, value: 58.9 },
+        { year: 2034, value: 68.4 },
+        { year: 2035, value: 65.2 },
+      ],
+      marketSize: [
+        { year: 2025, value: 8.5 },
+        { year: 2026, value: 14.2 },
+        { year: 2027, value: 21.6 },
+        { year: 2028, value: 32.8 },
+        { year: 2029, value: 42.1 },
+        { year: 2030, value: 52.3 },
+        { year: 2031, value: 68.7 },
+        { year: 2032, value: 89.4 },
+        { year: 2033, value: 112.8 },
+        { year: 2034, value: 138.2 },
+        { year: 2035, value: 156.4 },
+      ],
+      confidenceScore: 85,
+      peakAdoptionYear: 2034,
+    },
+    explainability: {
+      featureImportance: [
+        { feature: "Patent Filing Rate", importance: 0.35 },
+        { feature: "VC Investment", importance: 0.28 },
+        { feature: "Publication Velocity", importance: 0.22 },
+        { feature: "Technical Barriers", importance: 0.15 },
+      ],
+      keyDrivers: [
+        "Rapid increase in quantum computing patents (245% growth 2020-2024)",
+        "$2.3B in venture capital investment in 2024 alone",
+        "1,200+ peer-reviewed papers published in 2024",
+      ],
     },
   };
+};
 
-  return { job };
-}
+export const getMockJobStatus = (jobId: string, progress: number): ForecastJob => {
+  const status: "pending" | "running" | "completed" | "failed" =
+    progress < 20
+      ? "pending"
+      : progress < 100
+      ? "running"
+      : "completed";
 
-// Mock Job Result
-export function getMockJobResult(jobId: string): JobResultResponse {
-  const predictions: ForecastPrediction[] = [];
-  const currentYear = 2025;
+  return {
+    id: jobId,
+    modelId: "model-001",
+    techIds: ["tech-001"],
+    scenario: "baseline",
+    status,
+    progress,
+    createdAt: new Date(Date.now() - 120000).toISOString(),
+    startedAt: new Date(Date.now() - 90000).toISOString(),
+    completedAt: progress === 100 ? new Date().toISOString() : undefined,
+    estimatedTimeRemaining: progress < 100 ? `${Math.ceil((100 - progress) / 10)}m` : "0m",
+    createdBy: "current-user",
+  };
+};
 
-  // Generate 10 years of predictions
-  for (let i = 0; i <= 10; i++) {
-    const year = currentYear + i;
-    predictions.push({
-      year,
-      date: `${year}-01-01`,
-      trl: Math.min(4 + i * 0.4, 9),
-      adoptionShare: Math.min(5 + i * 8.5, 85),
-      marketSize: Math.min(10 + i * 6.2, 78),
-      confidence: Math.max(95 - i * 2, 75),
-    });
-  }
+// =============================================================================
+// AVAILABLE TECHNOLOGIES MOCK DATA
+// =============================================================================
 
-  const featureImportance: FeatureImportance[] = [
-    {
-      feature: "Patent Filing Rate",
-      importance: 0.35,
-      impact: "positive",
-      description: "Strong increase in patent filings indicates active innovation",
-    },
-    {
-      feature: "Research Publication Velocity",
-      importance: 0.28,
-      impact: "positive",
-      description: "Rapid growth in peer-reviewed publications signals advances",
-    },
-    {
-      feature: "Venture Capital Investment",
-      importance: 0.22,
-      impact: "positive",
-      description: "Growing VC interest indicates market confidence",
-    },
-    {
-      feature: "Technical Barriers",
-      importance: 0.18,
-      impact: "negative",
-      description: "Remaining technical challenges may slow adoption",
-    },
-    {
-      feature: "Regulatory Environment",
-      importance: 0.15,
-      impact: "neutral",
-      description: "Policy landscape is evolving but not yet defined",
-    },
-  ];
-
-  const influencingSources: InfluencingSource[] = [
-    {
-      sourceId: "patent-12345",
-      sourceType: "patent",
-      title: "Quantum Error Correction Method",
-      weight: 0.42,
-      contribution: "Major breakthrough in error correction",
-      shapValue: 2.3,
-    },
-    {
-      sourceId: "paper-67890",
-      sourceType: "publication",
-      title: "Scalable Quantum Computing Architecture",
-      weight: 0.38,
-      contribution: "Demonstrated feasibility of large-scale systems",
-      shapValue: 1.9,
-    },
-    {
-      sourceId: "funding-11111",
-      sourceType: "funding",
-      title: "Series C: QuantumTech Inc ($120M)",
-      weight: 0.31,
-      contribution: "Significant commercial investment signal",
-      shapValue: 1.5,
-    },
-  ];
-
-  const results: ForecastResult[] = [
-    {
-      jobId,
-      modelId: "model-001",
-      techId: "tech-001",
-      techName: "Quantum Computing",
-      scenario: "baseline",
-      predictions,
-      metrics: {
-        finalTRL: 8.4,
-        peakAdoption: 85,
-        peakAdoptionYear: 2034,
-        marketSizeYear5: 52.4,
-        breakEvenYear: 2029,
-        confidenceScore: 87,
-      },
-      uncertainty: {
-        upper: predictions.map((p) => p.adoptionShare * 1.15),
-        lower: predictions.map((p) => p.adoptionShare * 0.85),
-        confidenceLevel: 95,
-      },
-      explainability: featureImportance,
-      topInfluencingSources: influencingSources,
-      generatedAt: "2025-11-20T15:32:00Z",
-      computeTime: "1m 45s",
-    },
-  ];
-
-  return { results };
-}
-
-// Mock Scheduled Runs
-export function getMockScheduledRuns(): ScheduledRun[] {
+export const getMockTechnologies = () => {
   return [
     {
-      id: "sched-001",
-      name: "Weekly Quantum Computing Update",
-      modelId: "model-001",
-      techIds: ["tech-001"],
-      scenario: "baseline",
-      parameters: {
-        horizon: 10,
-        investmentMultiplier: 1.0,
-        adoptionFactor: 1.0,
-        regulatoryShock: 0.0,
-      },
-      schedule: {
-        frequency: "weekly",
-        dayOfWeek: 1,
-        time: "09:00",
-        timezone: "America/New_York",
-      },
-      notifications: {
-        email: ["team@company.com"],
-        slack: "#tech-forecasts",
-      },
-      isActive: true,
-      lastRun: "2025-11-18T09:00:00Z",
-      nextRun: "2025-11-25T09:00:00Z",
-      createdBy: "current-user",
-      createdAt: "2025-10-01T10:00:00Z",
+      id: "tech-001",
+      name: "Quantum Computing",
+      trl: 5,
+      description: "Next-generation computing using quantum mechanics",
     },
     {
-      id: "sched-002",
-      name: "Monthly AI Market Analysis",
-      modelId: "model-002",
-      techIds: ["tech-002", "tech-003"],
-      scenario: "optimistic",
-      parameters: {
-        horizon: 5,
-        investmentMultiplier: 1.3,
-        adoptionFactor: 1.2,
-        regulatoryShock: 0.1,
-      },
-      schedule: {
-        frequency: "monthly",
-        dayOfMonth: 1,
-        time: "10:00",
-        timezone: "America/New_York",
-      },
-      notifications: {
-        email: ["executives@company.com"],
-      },
-      isActive: true,
-      lastRun: "2025-11-01T10:00:00Z",
-      nextRun: "2025-12-01T10:00:00Z",
-      createdBy: "current-user",
-      createdAt: "2025-09-15T14:30:00Z",
+      id: "tech-002",
+      name: "Solid-State Batteries",
+      trl: 6,
+      description: "Advanced battery technology with solid electrolytes",
+    },
+    {
+      id: "tech-003",
+      name: "CRISPR Gene Editing",
+      trl: 8,
+      description: "Precision gene editing technology for therapeutics",
+    },
+    {
+      id: "tech-004",
+      name: "Hydrogen Fuel Cells",
+      trl: 7,
+      description: "Clean energy technology for transportation",
+    },
+    {
+      id: "tech-005",
+      name: "Advanced Nuclear (SMR)",
+      trl: 5,
+      description: "Small modular reactors for distributed power",
+    },
+    {
+      id: "tech-006",
+      name: "Carbon Capture & Storage",
+      trl: 6,
+      description: "Technology to capture and store CO2 emissions",
+    },
+    {
+      id: "tech-007",
+      name: "Lab-Grown Meat",
+      trl: 7,
+      description: "Cultured meat production technology",
+    },
+    {
+      id: "tech-008",
+      name: "Brain-Computer Interfaces",
+      trl: 4,
+      description: "Direct neural interface technology",
     },
   ];
-}
+};
+
+// =============================================================================
+// EXPORT SCHEDULE MOCK DATA
+// =============================================================================
+
+export const getMockExportSchedules = () => {
+  return [
+    {
+      id: "export-001",
+      name: "Weekly Executive Report",
+      format: "pdf" as const,
+      frequency: "weekly" as const,
+      destination: "email" as const,
+      recipients: ["exec-team@company.com"],
+      nextExport: new Date(Date.now() + 86400000 * 2).toISOString(),
+      lastExport: new Date(Date.now() - 86400000 * 5).toISOString(),
+      status: "active" as const,
+      includeCharts: true,
+      includeRawData: false,
+      filters: {
+        technologies: ["Quantum Computing", "AI"],
+        minConfidence: 70,
+      },
+    },
+  ];
+};
+
+// =============================================================================
+// SCHEDULED RUNS MOCK DATA
+// =============================================================================
+
+export const getMockScheduledRuns = () => {
+  return [
+    {
+      id: "schedule-001",
+      name: "Weekly Quantum Computing Update",
+      technology: "Quantum Computing",
+      model: "TechGrowth Pro",
+      frequency: "weekly" as const,
+      nextRun: new Date(Date.now() + 86400000 * 2).toISOString(),
+      lastRun: new Date(Date.now() - 86400000 * 5).toISOString(),
+      status: "active" as const,
+      config: {
+        scenario: "baseline",
+        timeHorizon: "10-year",
+        includeUncertainty: true,
+        autoExport: true,
+      },
+      notifications: {
+        email: true,
+        slack: true,
+      },
+      history: [
+        {
+          date: new Date(Date.now() - 86400000 * 5).toISOString(),
+          status: "success" as const,
+          duration: 245,
+        },
+        {
+          date: new Date(Date.now() - 86400000 * 12).toISOString(),
+          status: "success" as const,
+          duration: 238,
+        },
+      ],
+    },
+  ];
+};

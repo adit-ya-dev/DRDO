@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
+import { usePathname } from "next/navigation"
 import { 
   AlertCircle, 
   BarChart3, 
@@ -17,6 +18,7 @@ import {
   Sun,
   LogOut
 } from "lucide-react"
+
 import { 
   Sidebar,
   SidebarContent,
@@ -29,6 +31,7 @@ import {
   SidebarFooter,
   useSidebar,
 } from "./animate-ui/components/radix/sidebar"
+
 import { 
   DropdownMenu,
   DropdownMenuContent,
@@ -37,67 +40,38 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "./animate-ui/components/radix/dropdown-menu"
+
 import { useTheme } from "next-themes"
 import { Avatar, AvatarFallback, AvatarImage } from "./animate-ui/components/radix/avatar"
 import Image from "next/image"
 
 // Menu items
 const items = [
-  {
-    title: "Dashboard",
-    url: "dashboard",
-    icon: Home,
-  },
-  {
-    title: "Tech explorer",
-    url: "search",
-    icon: Search,
-  },
-  {
-    title: "Technology Details",
-    url: "tech-detail",
-    icon: Database,
-  },
-  {
-    title: "Forecasting & Models",
-    url: "forecasting",
-    icon: TrendingUp,
-  },
-  {
-    title: "Alerts & Monitoring",
-    url: "alerts",
-    icon: Bell,
-  },
-  {
-    title: "Reports",
-    url: "reports",
-    icon: FileText,
-  },
-  {
-    title: "Admin",
-    url: "admin-ingestion",
-    icon: Settings,
-  },
-  {
-    title: "Onboarding",
-    url: "onboarding",
-    icon: GraduationCap,
-  },
+  { title: "Dashboard", url: "/dashboard", icon: Home },
+  { title: "Tech explorer", url: "/search", icon: Search },
+  { title: "Technology Details", url: "/tech-detail", icon: Database },
+  { title: "Forecasting & Models", url: "/forecasting", icon: TrendingUp },
+  { title: "Alerts & Monitoring", url: "/alerts", icon: Bell },
+  { title: "Reports", url: "/reports", icon: FileText },
+  { title: "Admin", url: "/admin-ingestion", icon: Settings },
+  { title: "Onboarding", url: "/onboarding", icon: GraduationCap },
 ]
 
 export function AppSidebar() {
   const { theme, setTheme, resolvedTheme } = useTheme()
   const { state } = useSidebar()
+  const pathname = usePathname()
+
   const [mounted, setMounted] = useState(false)
 
-  // avoid hydration mismatch with next-themes
   useEffect(() => {
     setMounted(true)
   }, [])
 
   return (
-    // theme-aware classes: light -> bg-white / dark -> slate-900
     <Sidebar className="bg-white text-black dark:bg-slate-900 dark:text-white border-r border-border">
+      
+      {/* ---------- HEADER ---------- */}
       <SidebarHeader>
         <div className="flex items-center gap-3 px-4 py-2">
           <div className="flex items-center justify-center shrink-0">
@@ -119,28 +93,41 @@ export function AppSidebar() {
         </div>
       </SidebarHeader>
 
+      {/* ---------- CONTENT ---------- */}
       <SidebarContent>
         <SidebarGroup>
           <SidebarGroupContent>
             <SidebarMenu>
-              {items.map((item) => (
-                <SidebarMenuItem key={item.title}>
-                  <SidebarMenuButton asChild>
-                    <a
-                      href={item.url}
-                      className="flex items-center gap-3 px-3 py-2 rounded-md text-sm text-foreground hover:bg-muted/60 dark:hover:bg-white/5 transition-colors"
-                    >
-                      <item.icon className="h-4 w-4" />
-                      <span className="truncate">{item.title}</span>
-                    </a>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              ))}
+              {items.map((item) => {
+                const isActive =
+                  pathname === item.url ||
+                  (pathname === "/" && item.title === "Dashboard") // default active
+
+                return (
+                  <SidebarMenuItem key={item.title}>
+                    <SidebarMenuButton asChild>
+                      <a
+                        href={item.url}
+                        className={`flex items-center gap-3 px-3 py-2 rounded-md text-sm transition-colors
+                          ${isActive 
+                            ? "bg-muted dark:bg-white/10 font-semibold"
+                            : "text-foreground hover:bg-muted/60 dark:hover:bg-white/5"
+                          }
+                        `}
+                      >
+                        <item.icon className="h-4 w-4" />
+                        <span className="truncate">{item.title}</span>
+                      </a>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                )
+              })}
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
       </SidebarContent>
 
+      {/* ---------- FOOTER ---------- */}
       <SidebarFooter>
         <SidebarMenu>
           <SidebarMenuItem>
@@ -156,7 +143,9 @@ export function AppSidebar() {
                     {state === "expanded" && (
                       <div className="flex flex-col items-start flex-1 overflow-hidden">
                         <span className="text-sm font-medium truncate text-foreground">Aditya</span>
-                        <span className="text-xs text-muted-foreground truncate">aditya@intelforge.com</span>
+                        <span className="text-xs text-muted-foreground truncate">
+                          aditya@intelforge.com
+                        </span>
                       </div>
                     )}
                   </div>
@@ -166,10 +155,12 @@ export function AppSidebar() {
               <DropdownMenuContent side="top" className="w-56" align="end">
                 <DropdownMenuLabel>My Account</DropdownMenuLabel>
                 <DropdownMenuSeparator />
+
                 <DropdownMenuItem className="flex items-center gap-2">
                   <User className="mr-2 h-4 w-4" />
                   <span>Profile</span>
                 </DropdownMenuItem>
+
                 <DropdownMenuItem className="flex items-center gap-2">
                   <Settings className="mr-2 h-4 w-4" />
                   <span>Settings</span>
@@ -178,38 +169,22 @@ export function AppSidebar() {
                 <DropdownMenuSeparator />
                 <DropdownMenuLabel>Theme</DropdownMenuLabel>
 
-                <DropdownMenuItem
-                  onClick={() => setTheme("light")}
-                  className="flex items-center gap-2"
-                >
+                <DropdownMenuItem onClick={() => setTheme("light")} className="flex items-center gap-2">
                   <Sun className="mr-2 h-4 w-4" />
                   <span>Light</span>
-                  {/* only show check after mount to avoid mismatch */}
-                  {mounted && (resolvedTheme ?? theme) === "light" && (
-                    <span className="ml-auto">✓</span>
-                  )}
+                  {mounted && (resolvedTheme ?? theme) === "light" && <span className="ml-auto">✓</span>}
                 </DropdownMenuItem>
 
-                <DropdownMenuItem
-                  onClick={() => setTheme("dark")}
-                  className="flex items-center gap-2"
-                >
+                <DropdownMenuItem onClick={() => setTheme("dark")} className="flex items-center gap-2">
                   <Moon className="mr-2 h-4 w-4" />
                   <span>Dark</span>
-                  {mounted && (resolvedTheme ?? theme) === "dark" && (
-                    <span className="ml-auto">✓</span>
-                  )}
+                  {mounted && (resolvedTheme ?? theme) === "dark" && <span className="ml-auto">✓</span>}
                 </DropdownMenuItem>
 
-                <DropdownMenuItem
-                  onClick={() => setTheme("system")}
-                  className="flex items-center gap-2"
-                >
+                <DropdownMenuItem onClick={() => setTheme("system")} className="flex items-center gap-2">
                   <Settings className="mr-2 h-4 w-4" />
                   <span>System</span>
-                  {mounted && (resolvedTheme ?? theme) === "system" && (
-                    <span className="ml-auto">✓</span>
-                  )}
+                  {mounted && (resolvedTheme ?? theme) === "system" && <span className="ml-auto">✓</span>}
                 </DropdownMenuItem>
 
                 <DropdownMenuSeparator />

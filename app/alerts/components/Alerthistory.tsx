@@ -1,7 +1,7 @@
 // app/alerts/components/AlertHistory.tsx
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import {
   AlertCircle,
   CheckCircle2,
@@ -12,25 +12,77 @@ import {
   MessageSquare,
   X,
   XCircle,
+  Bell,
 } from 'lucide-react';
-import { TriggeredEvent, DeliveryChannel } from '@/types/alerts';
+
+interface MatchedDocument {
+  id: string;
+  title: string;
+  excerpt: string;
+  source: string;
+  url: string | null;
+  match_score: number;
+}
+
+interface DeliveryStatus {
+  channel: string;
+  status: string;
+  timestamp: string;
+}
+
+interface ActionPerformed {
+  id: string;
+  action: string;
+  success: boolean;
+  timestamp: string;
+  details: string;
+}
+
+interface TriggeredEvent {
+  id: string;
+  alert_id: string;
+  severity: 'critical' | 'high' | 'medium' | 'low';
+  triggered_at: string;
+  matched_documents: MatchedDocument[];
+  delivery_status: DeliveryStatus[];
+  actions_performed: ActionPerformed[];
+  evidence_snapshot: {
+    total_matches: number;
+  };
+}
 
 interface AlertHistoryProps {
   alertId: string;
   alertName: string;
-  events: TriggeredEvent[];
   onClose: () => void;
 }
 
 export default function AlertHistory({
   alertId,
   alertName,
-  events,
   onClose,
 }: AlertHistoryProps) {
+  const [events, setEvents] = useState<TriggeredEvent[]>([]);
   const [selectedEvent, setSelectedEvent] = useState<TriggeredEvent | null>(null);
+  const [loading, setLoading] = useState(true);
 
-  const filteredEvents = events.filter((e) => e.alertId === alertId);
+  useEffect(() => {
+    async function fetchHistory() {
+      try {
+        const response = await fetch(`/api/alerts/events?alert_id=${alertId}`);
+        if (response.ok) {
+          const data = await response.json();
+          setEvents(data.events || []);
+        }
+      } catch (err) {
+        console.error('Error fetching alert history:', err);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    fetchHistory();
+  }, [alertId]);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-background/80 backdrop-blur-sm">
@@ -53,7 +105,12 @@ export default function AlertHistory({
         <div className="flex h-[calc(90vh-88px)]">
           {/* Events Timeline */}
           <div className="w-1/2 border-r border-border overflow-y-auto">
-            {filteredEvents.length === 0 ? (
+            {loading ? (
+              <div className="p-12 text-center">
+                <Clock className="h-12 w-12 mx-auto text-muted-foreground mb-4 opacity-50 animate-pulse" />
+                <p className="text-sm text-muted-foreground">Loading history...</p>
+              </div>
+            ) : events.length === 0 ? (
               <div className="p-12 text-center">
                 <Clock className="h-12 w-12 mx-auto text-muted-foreground mb-4 opacity-50" />
                 <h3 className="font-semibold mb-2">No History Yet</h3>
@@ -63,7 +120,7 @@ export default function AlertHistory({
               </div>
             ) : (
               <div className="p-6 space-y-4">
-                {filteredEvents.map((event) => (
+                {events.map((event) => (
                   <EventCard
                     key={event.id}
                     event={event}
@@ -131,7 +188,7 @@ function EventCard({ event, isSelected, onClick }: EventCardProps) {
       <div className="flex items-start justify-between gap-3 mb-2">
         <div className="flex items-center gap-2">
           <AlertCircle className="h-4 w-4" />
-          <span className="font-medium text-sm">{formatTime(event.triggeredAt)}</span>
+          <span className="font-medium text-sm">{formatTime(event.triggered_at)}</span>
         </div>
         <span
           className={`px-2 py-0.5 rounded text-xs font-medium capitalize ${
@@ -148,10 +205,10 @@ function EventCard({ event, isSelected, onClick }: EventCardProps) {
         </span>
       </div>
       <p className="text-sm text-muted-foreground mb-2">
-        {event.matchedDocuments.length} document{event.matchedDocuments.length !== 1 ? 's' : ''} matched
+        {event.matched_documents.length} document{event.matched_documents.length !== 1 ? 's' : ''} matched
       </p>
       <div className="flex items-center gap-2 flex-wrap">
-        {event.deliveryStatus.map((status) => (
+        {event.delivery_status.map((status) => (
           <DeliveryBadge key={status.channel} status={status.status} channel={status.channel} />
         ))}
       </div>
@@ -178,9 +235,9 @@ function EventDetails({ event }: { event: TriggeredEvent }) {
       <div>
         <h3 className="text-lg font-semibold mb-4">Event Details</h3>
         <div className="space-y-3 text-sm">
-          <DetailRow label="Triggered At" value={formatTime(event.triggeredAt)} />
+          <DetailRow label="Triggered At" value={formatTime(event.triggered_at)} />
           <DetailRow label="Event ID" value={event.id} mono />
-          <DetailRow label="Total Matches" value={event.evidenceSnapshot.totalMatches} />
+          <DetailRow label="Total Matches" value={event.evidence_snapshot.total_matches} />
         </div>
       </div>
 
@@ -188,7 +245,7 @@ function EventDetails({ event }: { event: TriggeredEvent }) {
       <div>
         <h3 className="text-lg font-semibold mb-4">Matched Documents</h3>
         <div className="space-y-3">
-          {event.matchedDocuments.map((doc) => (
+          {event.matched_documents.map((doc) => (
             <div
               key={doc.id}
               className="p-4 rounded-lg border border-border hover:bg-accent/50 transition-colors"
@@ -196,7 +253,7 @@ function EventDetails({ event }: { event: TriggeredEvent }) {
               <div className="flex items-start justify-between gap-3 mb-2">
                 <h4 className="font-medium text-sm line-clamp-2">{doc.title}</h4>
                 <span className="px-2 py-0.5 rounded bg-primary/10 text-primary text-xs font-medium whitespace-nowrap">
-                  {(doc.matchScore * 100).toFixed(0)}% match
+                  {(doc.match_score * 100).toFixed(0)}% match
                 </span>
               </div>
               <p className="text-xs text-muted-foreground mb-2 line-clamp-2">
@@ -224,7 +281,7 @@ function EventDetails({ event }: { event: TriggeredEvent }) {
       <div>
         <h3 className="text-lg font-semibold mb-4">Delivery Status</h3>
         <div className="space-y-2">
-          {event.deliveryStatus.map((status) => (
+          {event.delivery_status.map((status) => (
             <div
               key={status.channel}
               className="flex items-center justify-between p-3 rounded-lg border border-border"
@@ -250,7 +307,7 @@ function EventDetails({ event }: { event: TriggeredEvent }) {
       <div>
         <h3 className="text-lg font-semibold mb-4">Actions Timeline</h3>
         <div className="space-y-2">
-          {event.actionsPerformed.map((action) => (
+          {event.actions_performed.map((action) => (
             <div
               key={action.id}
               className="flex items-start gap-3 p-3 rounded-lg border border-border"
@@ -296,14 +353,14 @@ function DetailRow({
   );
 }
 
-function ChannelIcon({ channel }: { channel: DeliveryChannel }) {
+function ChannelIcon({ channel }: { channel: string }) {
   const icons = {
     'in-app': <Bell className="h-4 w-4" />,
-    email: <Mail className="h-4 w-4" />,
-    slack: <MessageSquare className="h-4 w-4" />,
-    webhook: <ExternalLink className="h-4 w-4" />,
+    'email': <Mail className="h-4 w-4" />,
+    'slack': <MessageSquare className="h-4 w-4" />,
+    'webhook': <ExternalLink className="h-4 w-4" />,
   };
-  return <div className="text-muted-foreground">{icons[channel]}</div>;
+  return <div className="text-muted-foreground">{icons[channel as keyof typeof icons] || <Bell className="h-4 w-4" />}</div>;
 }
 
 function StatusBadge({ status }: { status: string }) {
@@ -324,7 +381,7 @@ function StatusBadge({ status }: { status: string }) {
   );
 }
 
-function DeliveryBadge({ status, channel }: { status: string; channel: DeliveryChannel }) {
+function DeliveryBadge({ status, channel }: { status: string; channel: string }) {
   if (status === 'delivered') {
     return (
       <span className="px-1.5 py-0.5 rounded bg-green-500/10 text-green-400 text-[10px] font-medium uppercase">

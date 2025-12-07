@@ -1,17 +1,51 @@
 "use client";
 
-import { useState } from "react";
-import { mockDomains } from "@/lib/onboarding-mock-data";
-import { Domain } from "@/types/onboarding";
+import { useState, useEffect } from "react";
+import { fetchDomains, updateDomainSelection } from "@/lib/onboarding-api";
+import type { Domain } from "@/types/onboarding";
 
 export default function DomainSelection() {
-  const [domains, setDomains] = useState<Domain[]>(mockDomains);
+  const [domains, setDomains] = useState<Domain[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-  const handleToggleDomain = (domainId: string) => {
+  // Load domains on mount
+  useEffect(() => {
+    loadDomains();
+  }, []);
+
+  const loadDomains = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const { domains: fetchedDomains } = await fetchDomains();
+      setDomains(fetchedDomains);
+    } catch (err: any) {
+      setError(err.message || "Failed to load domains");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleToggleDomain = async (domainId: string) => {
+    const domain = domains.find((d) => d.id === domainId);
+    if (!domain) return;
+
+    // Optimistic update
     setDomains(
       domains.map((d) => (d.id === domainId ? { ...d, selected: !d.selected } : d))
     );
+
+    try {
+      await updateDomainSelection(domainId, !domain.selected);
+    } catch (err) {
+      // Revert on error
+      setDomains(
+        domains.map((d) => (d.id === domainId ? domain : d))
+      );
+      console.error("Failed to update domain selection:", err);
+    }
   };
 
   const selectedCount = domains.filter((d) => d.selected).length;
@@ -20,6 +54,28 @@ export default function DomainSelection() {
       d.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
       d.description.toLowerCase().includes(searchQuery.toLowerCase())
   );
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center py-12">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-zinc-800"></div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-4">
+        <p className="text-red-600 dark:text-red-400">Error: {error}</p>
+        <button
+          onClick={loadDomains}
+          className="mt-2 text-sm text-red-700 dark:text-red-300 hover:underline"
+        >
+          Try again
+        </button>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">

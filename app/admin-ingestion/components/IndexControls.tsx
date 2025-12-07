@@ -2,15 +2,63 @@
 
 "use client";
 
-import { useState } from 'react';
-import { mockIndexOperations } from '@/lib/admin-ingestion-mock-data';
-import { IndexOperation } from '@/types/admin-ingestion';
+import { useState, useEffect } from 'react';
+
+interface IndexOperation {
+  id: string;
+  type: 'reindex' | 'rebuild_embeddings' | 'purge' | 'optimize';
+  status: 'pending' | 'running' | 'completed' | 'failed' | 'cancelled';
+  start_time: string;
+  end_time: string | null;
+  affected_documents: number;
+  progress: number;
+  estimated_time_remaining: number | null;
+  error_message: string | null;
+}
+
+interface IndexStats {
+  total_documents: number;
+  index_size_bytes: number;
+  last_updated: string;
+  avg_query_time_ms: number;
+}
 
 export default function IndexControls() {
-  const [operations, setOperations] = useState<IndexOperation[]>(mockIndexOperations);
-  const [selectedOperation, setSelectedOperation] = useState<string>('reindex');
+  const [operations, setOperations] = useState<IndexOperation[]>([]);
+  const [stats, setStats] = useState<IndexStats | null>(null);
   const [showConfirmModal, setShowConfirmModal] = useState(false);
   const [pendingOperation, setPendingOperation] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    async function fetchData() {
+      try {
+        // Fetch operations
+        const opsResponse = await fetch('/api/admin-ingestion/index-operations');
+        if (opsResponse.ok) {
+          const opsData = await opsResponse.json();
+          setOperations(opsData.operations || []);
+        }
+
+        // Fetch stats
+        const statsResponse = await fetch('/api/admin-ingestion/metrics');
+        if (statsResponse.ok) {
+          const statsData = await statsResponse.json();
+          setStats(statsData.metrics || null);
+        }
+      } catch (err) {
+        console.error('Error fetching index data:', err);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    fetchData();
+
+    // Refresh every 10 seconds
+    const interval = setInterval(fetchData, 10000);
+    return () => clearInterval(interval);
+  }, []);
 
   const operationTypes = [
     {
@@ -48,43 +96,51 @@ export default function IndexControls() {
     setShowConfirmModal(true);
   };
 
-  const confirmOperation = () => {
+  const confirmOperation = async () => {
     if (!pendingOperation) return;
 
-    const newOperation: IndexOperation = {
-      id: `idx-${Date.now()}`,
-      type: pendingOperation as any,
-      status: 'pending',
-      startTime: new Date(),
-      affectedDocuments: 0,
-      progress: 0
-    };
+    try {
+      const response = await fetch('/api/admin-ingestion/index-operations', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ type: pendingOperation })
+      });
 
-    setOperations([newOperation, ...operations]);
-    setShowConfirmModal(false);
-    setPendingOperation(null);
+      if (!response.ok) throw new Error('Failed to start operation');
 
-    // Simulate operation progress
-    simulateOperation(newOperation.id);
+      // Refresh operations list
+      const opsResponse = await fetch('/api/admin-ingestion/index-operations');
+      if (opsResponse.ok) {
+        const opsData = await opsResponse.json();
+        setOperations(opsData.operations || []);
+      }
+
+      setShowConfirmModal(false);
+      setPendingOperation(null);
+    } catch (err) {
+      console.error('Error starting operation:', err);
+      alert('Failed to start operation');
+    }
   };
 
-  const simulateOperation = (operationId: string) => {
-    let progress = 0;
-    const interval = setInterval(() => {
-      progress += 5;
-      setOperations(prev => prev.map(op => 
-        op.id === operationId 
-          ? { 
-              ...op, 
-              progress, 
-              status: (progress >= 100 ? 'completed' : 'running') as any,
-              affectedDocuments: Math.floor(progress * 500),
-              estimatedTimeRemaining: Math.max(0, 1800 - (progress * 18))
-            }
-          : op
-      ));
-      if (progress >= 100) clearInterval(interval);
-    }, 1000);
+  const handleCancelOperation = async (operationId: string) => {
+    try {
+      const response = await fetch(`/api/admin-ingestion/index-operations/${operationId}/cancel`, {
+        method: 'POST'
+      });
+
+      if (!response.ok) throw new Error('Failed to cancel operation');
+
+      // Refresh operations
+      const opsResponse = await fetch('/api/admin-ingestion/index-operations');
+      if (opsResponse.ok) {
+        const opsData = await opsResponse.json();
+        setOperations(opsData.operations || []);
+      }
+    } catch (err) {
+      console.error('Error canceling operation:', err);
+      alert('Failed to cancel operation');
+    }
   };
 
   const getImpactColor = (impact: string) => {
@@ -106,15 +162,23 @@ export default function IndexControls() {
     }
   };
 
-  const formatTime = (seconds: number) => {
+  const formatTime = (seconds: number | null) => {
+    if (!seconds) return '-';
     const hours = Math.floor(seconds / 3600);
     const minutes = Math.floor((seconds % 3600) / 60);
     if (hours > 0) return `${hours}h ${minutes}m`;
     return `${minutes}m`;
   };
 
+  const formatBytes = (bytes: number) => {
+    if (bytes === 0) return '0 Bytes';
+    const k = 1024;
+    const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return (bytes / Math.pow(k, i)).toFixed(2) + ' ' + sizes[i];
+  };
+
   function renderIcon(opId: string) {
-    // small, neutral-styled SVG icons (no emoji)
     switch (opId) {
       case 'reindex':
         return (
@@ -154,6 +218,14 @@ export default function IndexControls() {
           </svg>
         );
     }
+  }
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center p-12">
+        <div className="text-muted-foreground">Loading index controls...</div>
+      </div>
+    );
   }
 
   return (
@@ -201,27 +273,31 @@ export default function IndexControls() {
         </div>
 
         {/* Index Statistics */}
-        <div className="mt-6 p-4 bg-background border border-border rounded-lg">
-          <h3 className="text-sm font-medium text-white mb-3">Index Statistics</h3>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <div>
-              <p className="text-xs text-muted-foreground">Total Documents</p>
-              <p className="text-lg font-semibold text-white">3,568,926</p>
-            </div>
-            <div>
-              <p className="text-xs text-muted-foreground">Index Size</p>
-              <p className="text-lg font-semibold text-white">45.2 GB</p>
-            </div>
-            <div>
-              <p className="text-xs text-muted-foreground">Last Updated</p>
-              <p className="text-lg font-semibold text-white">2 hours ago</p>
-            </div>
-            <div>
-              <p className="text-xs text-muted-foreground">Avg Query Time</p>
-              <p className="text-lg font-semibold text-white">23ms</p>
+        {stats && (
+          <div className="mt-6 p-4 bg-background border border-border rounded-lg">
+            <h3 className="text-sm font-medium text-white mb-3">Index Statistics</h3>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+              <div>
+                <p className="text-xs text-muted-foreground">Total Documents</p>
+                <p className="text-lg font-semibold text-white">{stats.total_documents.toLocaleString()}</p>
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground">Index Size</p>
+                <p className="text-lg font-semibold text-white">{formatBytes(stats.index_size_bytes)}</p>
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground">Last Updated</p>
+                <p className="text-lg font-semibold text-white">
+                  {Math.floor((Date.now() - new Date(stats.last_updated).getTime()) / (1000 * 60 * 60))}h ago
+                </p>
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground">Avg Query Time</p>
+                <p className="text-lg font-semibold text-white">{stats.avg_query_time_ms}ms</p>
+              </div>
             </div>
           </div>
-        </div>
+        )}
       </div>
 
       {/* Active Operations */}
@@ -246,7 +322,7 @@ export default function IndexControls() {
                     </span>
                   </div>
                   <span className="text-sm text-muted-foreground">
-                    Started {operation.startTime.toLocaleTimeString()}
+                    Started {new Date(operation.start_time).toLocaleTimeString()}
                   </span>
                 </div>
 
@@ -254,7 +330,7 @@ export default function IndexControls() {
                   <div className="space-y-2">
                     <div className="flex items-center justify-between text-xs">
                       <span className="text-muted-foreground">
-                        Documents: {operation.affectedDocuments.toLocaleString()}
+                        Documents: {operation.affected_documents.toLocaleString()}
                       </span>
                       <span className="text-muted-foreground">
                         {operation.progress}%
@@ -266,9 +342,9 @@ export default function IndexControls() {
                         style={{ width: `${operation.progress}%` }}
                       />
                     </div>
-                    {operation.estimatedTimeRemaining && (
+                    {operation.estimated_time_remaining && (
                       <p className="text-xs text-muted-foreground">
-                        Est. time remaining: {formatTime(operation.estimatedTimeRemaining)}
+                        Est. time remaining: {formatTime(operation.estimated_time_remaining)}
                       </p>
                     )}
                   </div>
@@ -277,22 +353,25 @@ export default function IndexControls() {
                 {operation.status === 'completed' && (
                   <div className="flex items-center justify-between">
                     <p className="text-sm text-green-400">
-                      ✓ Completed - {operation.affectedDocuments.toLocaleString()} documents processed
+                      ✓ Completed - {operation.affected_documents.toLocaleString()} documents processed
                     </p>
-                    <button className="text-sm text-blue-400 hover:text-blue-300 transition-colors">
-                      View Report →
-                    </button>
                   </div>
                 )}
 
                 {operation.status === 'running' && (
                   <div className="flex gap-2 mt-3">
-                    <button className="px-3 py-1 text-xs bg-yellow-500/20 text-yellow-400 border border-yellow-500/50 rounded hover:bg-yellow-500/30 transition-colors">
-                      Pause
-                    </button>
-                    <button className="px-3 py-1 text-xs bg-red-500/20 text-red-400 border border-red-500/50 rounded hover:bg-red-500/30 transition-colors">
+                    <button 
+                      onClick={() => handleCancelOperation(operation.id)}
+                      className="px-3 py-1 text-xs bg-red-500/20 text-red-400 border border-red-500/50 rounded hover:bg-red-500/30 transition-colors"
+                    >
                       Cancel
                     </button>
+                  </div>
+                )}
+
+                {operation.error_message && (
+                  <div className="mt-3 p-2 bg-red-500/10 border border-red-500/30 rounded-lg">
+                    <p className="text-xs text-red-400">{operation.error_message}</p>
                   </div>
                 )}
               </div>

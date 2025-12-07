@@ -1,9 +1,9 @@
-// components/dashboard/TimeRangeSelector.tsx
+// app/dashboard/components/TimeRangeSelector.tsx
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 
 interface TimeRangeSelectorProps {
-  timeRange: string
-  setTimeRange: (range: string) => void
+  timeRange: string;
+  setTimeRange: (range: string) => void;
 }
 
 export default function TimeRangeSelector({ timeRange, setTimeRange }: TimeRangeSelectorProps) {

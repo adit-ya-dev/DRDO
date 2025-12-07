@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
-import { mockTourSteps } from "@/lib/onboarding-mock-data";
+import { useState, useEffect } from "react";
+import { fetchTourSteps, completeTour } from "@/lib/onboarding-api";
+import type { TourStep } from "@/types/onboarding";
 
 interface GuidedTourProps {
   onClose: () => void;
@@ -9,12 +10,35 @@ interface GuidedTourProps {
 
 export default function GuidedTour({ onClose }: GuidedTourProps) {
   const [currentStep, setCurrentStep] = useState(0);
-  const steps = mockTourSteps;
+  const [steps, setSteps] = useState<TourStep[]>([]);
+  const [loading, setLoading] = useState(true);
 
-  const handleNext = () => {
+  useEffect(() => {
+    loadTourSteps();
+  }, []);
+
+  const loadTourSteps = async () => {
+    setLoading(true);
+    try {
+      const { steps: fetchedSteps } = await fetchTourSteps();
+      setSteps(fetchedSteps);
+    } catch (error) {
+      console.error("Failed to load tour steps:", error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleNext = async () => {
     if (currentStep < steps.length - 1) {
       setCurrentStep(currentStep + 1);
     } else {
+      // Mark tour as complete
+      try {
+        await completeTour();
+      } catch (error) {
+        console.error("Failed to complete tour:", error);
+      }
       onClose();
     }
   };
@@ -24,6 +48,16 @@ export default function GuidedTour({ onClose }: GuidedTourProps) {
       setCurrentStep(currentStep - 1);
     }
   };
+
+  if (loading || steps.length === 0) {
+    return (
+      <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center">
+        <div className="bg-white dark:bg-black border border-zinc-200 dark:border-zinc-800 rounded-xl p-6">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-zinc-800 mx-auto"></div>
+        </div>
+      </div>
+    );
+  }
 
   const current = steps[currentStep];
 

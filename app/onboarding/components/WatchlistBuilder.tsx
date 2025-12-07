@@ -1,38 +1,87 @@
 "use client";
 
-import { useState } from "react";
-import { mockWatchlistSuggestions } from "@/lib/onboarding-mock-data";
+import { useState, useEffect } from "react";
+import { fetchWatchlistSuggestions, fetchUserWatchlist, addToWatchlist, removeFromWatchlist } from "@/lib/onboarding-api";
 import { WatchlistItem } from "@/types/onboarding";
 
 export default function WatchlistBuilder() {
-  const [suggestions] = useState<WatchlistItem[]>(mockWatchlistSuggestions);
+  const [suggestions, setSuggestions] = useState<WatchlistItem[]>([]);
   const [watchlist, setWatchlist] = useState<WatchlistItem[]>([]);
   const [customItem, setCustomItem] = useState("");
   const [customType, setCustomType] = useState<"technology" | "organization" | "keyword">("technology");
+  const [loading, setLoading] = useState(true);
 
-  const handleAddToWatchlist = (item: WatchlistItem) => {
-    if (!watchlist.find((w) => w.id === item.id)) {
-      setWatchlist([...watchlist, item]);
+  useEffect(() => {
+    loadData();
+  }, []);
+
+  const loadData = async () => {
+    setLoading(true);
+    try {
+      const [suggestionsData, watchlistData] = await Promise.all([
+        fetchWatchlistSuggestions(),
+        fetchUserWatchlist(),
+      ]);
+
+      setSuggestions(suggestionsData.suggestions);
+      setWatchlist(watchlistData.items);
+    } catch (error) {
+      console.error("Failed to load watchlist data:", error);
+    } finally {
+      setLoading(false);
     }
   };
 
-  const handleRemoveFromWatchlist = (itemId: string) => {
-    setWatchlist(watchlist.filter((w) => w.id !== itemId));
+  const handleAddToWatchlist = async (item: WatchlistItem) => {
+    if (watchlist.find((w) => w.id === item.id)) return;
+
+    // Optimistic update
+    setWatchlist([...watchlist, item]);
+
+    try {
+      await addToWatchlist({
+        name: item.name,
+        type: item.type,
+        description: item.description,
+      });
+    } catch (error) {
+      // Revert on error
+      setWatchlist(watchlist.filter((w) => w.id !== item.id));
+      console.error("Failed to add to watchlist:", error);
+    }
   };
 
-  const handleAddCustom = () => {
-    if (customItem.trim()) {
-      const newItem: WatchlistItem = {
-        id: `custom-${Date.now()}`,
-        name: customItem,
-        type: customType,
-        description: `Custom ${customType} to track`,
-        addedAt: new Date(),
-        lastActivity: new Date(),
-        activityCount: 0,
-      };
-      setWatchlist([...watchlist, newItem]);
+  const handleRemoveFromWatchlist = async (itemId: string) => {
+    const item = watchlist.find((w) => w.id === itemId);
+    if (!item) return;
+
+    // Optimistic update
+    setWatchlist(watchlist.filter((w) => w.id !== itemId));
+
+    try {
+      await removeFromWatchlist(itemId);
+    } catch (error) {
+      // Revert on error
+      setWatchlist([...watchlist, item]);
+      console.error("Failed to remove from watchlist:", error);
+    }
+  };
+
+  const handleAddCustom = async () => {
+    if (!customItem.trim()) return;
+
+    const newItem = {
+      name: customItem,
+      type: customType,
+      description: `Custom ${customType} to track`,
+    };
+
+    try {
+      const { item } = await addToWatchlist(newItem);
+      setWatchlist([...watchlist, item]);
       setCustomItem("");
+    } catch (error) {
+      console.error("Failed to add custom item:", error);
     }
   };
 
@@ -43,6 +92,14 @@ export default function WatchlistBuilder() {
       </svg>
     );
   };
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center py-12">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-zinc-800"></div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -98,6 +155,7 @@ export default function WatchlistBuilder() {
             placeholder="Enter technology, organization, or keyword"
             value={customItem}
             onChange={(e) => setCustomItem(e.target.value)}
+            onKeyPress={(e) => e.key === "Enter" && handleAddCustom()}
             className="flex-1 px-3 py-2 bg-white dark:bg-black border border-zinc-300 dark:border-zinc-700 rounded text-black dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-zinc-500"
           />
           <select
@@ -111,7 +169,8 @@ export default function WatchlistBuilder() {
           </select>
           <button
             onClick={handleAddCustom}
-            className="px-4 py-2 bg-zinc-800 text-white rounded hover:bg-zinc-700 transition-colors"
+            disabled={!customItem.trim()}
+            className="px-4 py-2 bg-zinc-800 text-white rounded hover:bg-zinc-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
           >
             Add
           </button>
@@ -151,7 +210,7 @@ export default function WatchlistBuilder() {
         </div>
       </div>
 
-      {/* Tips (Monochrome) */}
+      {/* Tips */}
       <div className="bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-lg p-4">
         <div className="flex gap-3">
           <svg className="w-5 h-5 text-black dark:text-white flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">

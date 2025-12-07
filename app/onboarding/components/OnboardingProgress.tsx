@@ -1,10 +1,39 @@
 "use client";
 
-import { useState } from "react";
-import { mockOnboardingSteps } from "@/lib/onboarding-mock-data";
+import { useState, useEffect } from "react";
+import { fetchOnboardingSteps } from "@/lib/onboarding-api";
+import type { OnboardingStep } from "@/types/onboarding";
 
 export default function OnboardingProgress() {
-  const [steps] = useState(mockOnboardingSteps);
+  const [steps, setSteps] = useState<OnboardingStep[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    loadSteps();
+  }, []);
+
+  const loadSteps = async () => {
+    setLoading(true);
+    try {
+      const { steps: fetchedSteps } = await fetchOnboardingSteps();
+      setSteps(fetchedSteps);
+    } catch (error) {
+      console.error("Failed to load onboarding steps:", error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="bg-white dark:bg-black rounded-xl border border-zinc-200 dark:border-zinc-800 p-6">
+        <div className="flex items-center justify-center py-8">
+          <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-zinc-800"></div>
+        </div>
+      </div>
+    );
+  }
+
   const completedSteps = steps.filter((s) => s.completed).length;
   const totalSteps = steps.length;
   const progressPercentage = (completedSteps / totalSteps) * 100;

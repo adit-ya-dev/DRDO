@@ -2,9 +2,20 @@
 
 "use client";
 
-import { useState } from 'react';
-import { mockConnectorTemplates } from '@/lib/admin-ingestion-mock-data';
-import { ConnectorTemplate } from '@/types/admin-ingestion';
+import { useState, useEffect } from 'react';
+import { createClient } from '@/lib/supabase/client';
+
+interface ConnectorTemplate {
+  id: string;
+  name: string;
+  description: string;
+  provider: string;
+  type: string;
+  required_fields: string[];
+  optional_fields: string[];
+  default_config: Record<string, any>;
+  popular: boolean;
+}
 
 interface ConnectorSetupWizardProps {
   templateId: string | null;
@@ -23,10 +34,42 @@ function InfoIconSmall() {
 
 export default function ConnectorSetupWizard({ templateId, onClose }: ConnectorSetupWizardProps) {
   const [step, setStep] = useState(1);
-  const [selectedTemplate, setSelectedTemplate] = useState<ConnectorTemplate | null>(
-    templateId ? mockConnectorTemplates.find(t => t.id === templateId) || null : null
-  );
+  const [templates, setTemplates] = useState<ConnectorTemplate[]>([]);
+  const [selectedTemplate, setSelectedTemplate] = useState<ConnectorTemplate | null>(null);
   const [config, setConfig] = useState<Record<string, any>>({});
+  const [loading, setLoading] = useState(true);
+  const [creating, setCreating] = useState(false);
+
+  // Fetch templates from Supabase
+  useEffect(() => {
+    async function fetchTemplates() {
+      try {
+        const supabase = createClient();
+        const { data, error } = await supabase
+          .from('connector_templates')
+          .select('*')
+          .order('popular', { ascending: false });
+
+        if (error) throw error;
+        setTemplates(data || []);
+
+        // If templateId is provided, select that template
+        if (templateId && data) {
+          const template = data.find(t => t.id === templateId);
+          if (template) {
+            setSelectedTemplate(template);
+            setConfig(template.default_config || {});
+          }
+        }
+      } catch (err) {
+        console.error('Error fetching templates:', err);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    fetchTemplates();
+  }, [templateId]);
 
   const handleNext = () => {
     if (step < 4) setStep(step + 1);
@@ -36,10 +79,89 @@ export default function ConnectorSetupWizard({ templateId, onClose }: ConnectorS
     if (step > 1) setStep(step - 1);
   };
 
-  const handleFinish = () => {
-    console.log('Creating connector with config:', config);
-    onClose();
+  const handleFinish = async () => {
+    if (!selectedTemplate) return;
+
+    setCreating(true);
+    try {
+      const supabase = createClient();
+      
+      // Calculate next sync time
+      const pollingInterval = config.pollingInterval || 60;
+      const nextSync = new Date();
+      nextSync.setMinutes(nextSync.getMinutes() + pollingInterval);
+
+      // Create new connector
+      const { data, error } = await supabase
+        .from('data_connectors')
+        .insert([
+          {
+            name: `${selectedTemplate.name} Connector`,
+            description: selectedTemplate.description,
+            provider: selectedTemplate.provider,
+            type: selectedTemplate.type,
+            status: 'configuring',
+            api_endpoint: config.apiEndpoint || '',
+            polling_interval: pollingInterval,
+            next_sync: nextSync.toISOString(),
+            config: config,
+            icon: getIconForType(selectedTemplate.type),
+            requires_auth: (selectedTemplate.required_fields || []).some(f => 
+              f.toLowerCase().includes('key') || f.toLowerCase().includes('secret')
+            ),
+            auth_type: (selectedTemplate.required_fields || []).some(f => f.toLowerCase().includes('key')) 
+              ? 'api_key' 
+              : null,
+          }
+        ])
+        .select();
+
+      if (error) throw error;
+
+      // Log the creation
+      if (data && data[0]) {
+        await supabase
+          .from('ingestion_logs')
+          .insert([
+            {
+              level: 'info',
+              connector_id: data[0].id,
+              message: `Connector created: ${data[0].name}`,
+              details: { template: selectedTemplate.name, config: config }
+            }
+          ]);
+      }
+
+      alert('Connector created successfully!');
+      onClose();
+      window.location.reload(); // Refresh to show new connector
+    } catch (err) {
+      console.error('Error creating connector:', err);
+      alert('Failed to create connector');
+    } finally {
+      setCreating(false);
+    }
   };
+
+  const getIconForType = (type: string) => {
+    switch (type.toLowerCase()) {
+      case 'patent': return 'icon-patent';
+      case 'research': return 'icon-books';
+      case 'funding': return 'icon-funding';
+      case 'news': return 'icon-rss';
+      default: return '📄';
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+        <div className="bg-card border border-border rounded-xl p-6">
+          <div className="text-white">Loading templates...</div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
@@ -88,7 +210,7 @@ export default function ConnectorSetupWizard({ templateId, onClose }: ConnectorS
             <div className="space-y-4">
               <h3 className="text-lg font-medium text-white mb-4">Select a Connector Template</h3>
               <div className="grid gap-4">
-                {mockConnectorTemplates.map((template) => (
+                {templates.map((template) => (
                   <div
                     key={template.id}
                     className={`bg-background border rounded-lg p-4 cursor-pointer transition-colors ${
@@ -96,7 +218,10 @@ export default function ConnectorSetupWizard({ templateId, onClose }: ConnectorS
                         ? 'border-blue-500 bg-blue-500/10'
                         : 'border-border hover:border-blue-500/50'
                     }`}
-                    onClick={() => setSelectedTemplate(template)}
+                    onClick={() => {
+                      setSelectedTemplate(template);
+                      setConfig(template.default_config || {});
+                    }}
                   >
                     <div className="flex items-start justify-between">
                       <div>
@@ -123,11 +248,25 @@ export default function ConnectorSetupWizard({ templateId, onClose }: ConnectorS
             <div className="space-y-4">
               <h3 className="text-lg font-medium text-white mb-4">Configure Connection</h3>
               
+              {/* API Endpoint */}
+              <div>
+                <label className="block text-sm text-muted-foreground mb-2">
+                  API Endpoint
+                </label>
+                <input
+                  type="text"
+                  value={config.apiEndpoint || ''}
+                  onChange={(e) => setConfig({ ...config, apiEndpoint: e.target.value })}
+                  placeholder="https://api.example.com/v1"
+                  className="w-full px-4 py-2 bg-background border border-border rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
+
               {/* Required Fields */}
-              {selectedTemplate.requiredFields.length > 0 && (
+              {selectedTemplate.required_fields && selectedTemplate.required_fields.length > 0 && (
                 <div className="space-y-4">
                   <h4 className="text-sm font-medium text-white">Required Fields</h4>
-                  {selectedTemplate.requiredFields.map((field) => (
+                  {selectedTemplate.required_fields.map((field) => (
                     <div key={field}>
                       <label className="block text-sm text-muted-foreground mb-2">
                         {field.charAt(0).toUpperCase() + field.slice(1).replace(/([A-Z])/g, ' $1')}
@@ -145,10 +284,10 @@ export default function ConnectorSetupWizard({ templateId, onClose }: ConnectorS
               )}
 
               {/* Optional Fields */}
-              {selectedTemplate.optionalFields.length > 0 && (
+              {selectedTemplate.optional_fields && selectedTemplate.optional_fields.length > 0 && (
                 <div className="space-y-4">
                   <h4 className="text-sm font-medium text-white">Optional Fields</h4>
-                  {selectedTemplate.optionalFields.map((field) => (
+                  {selectedTemplate.optional_fields.map((field) => (
                     <div key={field}>
                       <label className="block text-sm text-muted-foreground mb-2">
                         {field.charAt(0).toUpperCase() + field.slice(1).replace(/([A-Z])/g, ' $1')}
@@ -164,11 +303,6 @@ export default function ConnectorSetupWizard({ templateId, onClose }: ConnectorS
                   ))}
                 </div>
               )}
-
-              {/* Test Connection Button */}
-              <button className="px-4 py-2 bg-green-600/20 text-green-400 border border-green-500/50 rounded-lg hover:bg-green-600/30 transition-colors">
-                Test Connection
-              </button>
             </div>
           )}
 
@@ -299,9 +433,10 @@ export default function ConnectorSetupWizard({ templateId, onClose }: ConnectorS
               ) : (
                 <button
                   onClick={handleFinish}
-                  className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors"
+                  disabled={creating}
+                  className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  Create Connector
+                  {creating ? 'Creating...' : 'Create Connector'}
                 </button>
               )}
             </div>

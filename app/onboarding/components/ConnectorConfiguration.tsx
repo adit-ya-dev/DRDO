@@ -1,20 +1,80 @@
 "use client";
 
-import { useState } from "react";
-import { mockConnectorPresets } from "@/lib/onboarding-mock-data";
+import { useState, useEffect } from "react";
+import { fetchConnectors, updateConnectorStatus, validateConnectorAuth } from "@/lib/onboarding-api";
 import { ConnectorPreset } from "@/types/onboarding";
 
 export default function ConnectorConfiguration() {
-  const [connectors, setConnectors] = useState<ConnectorPreset[]>(
-    mockConnectorPresets
-  );
+  const [connectors, setConnectors] = useState<ConnectorPreset[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [apiKeys, setApiKeys] = useState<Record<string, string>>({});
+  const [validating, setValidating] = useState<Record<string, boolean>>({});
 
-  const handleToggleConnector = (connectorId: string) => {
+  useEffect(() => {
+    loadConnectors();
+  }, []);
+
+  const loadConnectors = async () => {
+    setLoading(true);
+    try {
+      const { connectors: fetchedConnectors } = await fetchConnectors();
+      setConnectors(fetchedConnectors);
+    } catch (error) {
+      console.error("Failed to load connectors:", error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleToggleConnector = async (connectorId: string) => {
+    const connector = connectors.find((c) => c.id === connectorId);
+    if (!connector) return;
+
+    // Optimistic update
     setConnectors(
       connectors.map((c) =>
         c.id === connectorId ? { ...c, enabled: !c.enabled } : c
       )
     );
+
+    try {
+      await updateConnectorStatus(connectorId, !connector.enabled);
+    } catch (error) {
+      // Revert on error
+      setConnectors(
+        connectors.map((c) =>
+          c.id === connectorId ? connector : c
+        )
+      );
+      console.error("Failed to update connector status:", error);
+    }
+  };
+
+  const handleValidateApiKey = async (connectorId: string) => {
+    const apiKey = apiKeys[connectorId];
+    if (!apiKey) return;
+
+    setValidating((prev) => ({ ...prev, [connectorId]: true }));
+
+    try {
+      const { valid } = await validateConnectorAuth(connectorId, apiKey);
+      if (valid) {
+        alert("API key validated successfully!");
+      }
+    } catch (error) {
+      console.error("Failed to validate API key:", error);
+      alert("Failed to validate API key. Please check and try again.");
+    } finally {
+      setValidating((prev) => ({ ...prev, [connectorId]: false }));
+    }
+  };
+
+  const handleEnableAllRecommended = async () => {
+    const recommendedConnectors = connectors.filter((c) => c.recommended && !c.enabled);
+    
+    for (const connector of recommendedConnectors) {
+      await handleToggleConnector(connector.id);
+    }
   };
 
   const enabledCount = connectors.filter((c) => c.enabled).length;
@@ -38,6 +98,14 @@ export default function ConnectorConfiguration() {
     );
   };
 
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center py-12">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-zinc-800"></div>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
       {/* Progress Summary */}
@@ -51,7 +119,10 @@ export default function ConnectorConfiguration() {
               {enabledCount} / {connectors.length}
             </p>
           </div>
-          <button className="px-4 py-2 bg-zinc-50 dark:bg-zinc-900/20 text-zinc-900 dark:text-zinc-100 border border-zinc-200 dark:border-zinc-800 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors">
+          <button
+            onClick={handleEnableAllRecommended}
+            className="px-4 py-2 bg-zinc-50 dark:bg-zinc-900/20 text-zinc-900 dark:text-zinc-100 border border-zinc-200 dark:border-zinc-800 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
+          >
             Enable All Recommended
           </button>
         </div>
@@ -124,10 +195,21 @@ export default function ConnectorConfiguration() {
                       <input
                         type="password"
                         placeholder="Enter your API key"
+                        value={apiKeys[connector.id] || ""}
+                        onChange={(e) =>
+                          setApiKeys((prev) => ({
+                            ...prev,
+                            [connector.id]: e.target.value,
+                          }))
+                        }
                         className="flex-1 px-3 py-2 bg-white dark:bg-black border border-zinc-300 dark:border-zinc-700 rounded text-black dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-zinc-500"
                       />
-                      <button className="px-3 py-2 text-sm bg-zinc-900 text-white rounded hover:bg-zinc-800 transition-colors">
-                        Validate
+                      <button
+                        onClick={() => handleValidateApiKey(connector.id)}
+                        disabled={!apiKeys[connector.id] || validating[connector.id]}
+                        className="px-3 py-2 text-sm bg-zinc-900 text-white rounded hover:bg-zinc-800 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                      >
+                        {validating[connector.id] ? "Validating..." : "Validate"}
                       </button>
                     </div>
                   </div>
