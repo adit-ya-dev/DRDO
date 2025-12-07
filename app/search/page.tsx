@@ -9,7 +9,12 @@ import ResultsList from "./components/ResultsList"
 import PreviewDrawer from "./components/PreviewDrawer"
 import MapView from "./components/MapView"
 import { SearchResult, SearchFilters } from "@/types/search"
-import { mockSearchResults } from "@/lib/search-mock-data"
+import { 
+  searchTechnologies, 
+  saveSearchHistory, 
+  saveSearchAlert,
+  exportSearchResults 
+} from "@/lib/search-api"
 
 export default function SearchPage() {
   const [query, setQuery] = useState("")
@@ -31,37 +36,129 @@ export default function SearchPage() {
   const [isLoading, setIsLoading] = useState(false)
   const [page, setPage] = useState(1)
   const [hasMore, setHasMore] = useState(true)
+  const [total, setTotal] = useState(0)
 
   const handleSearch = async (searchQuery: string) => {
     setIsLoading(true)
     setPage(1)
     
-    // Simulate API call
-    await new Promise(resolve => setTimeout(resolve, 800))
-    
-    // Mock results - replace with actual API call
-    setResults(mockSearchResults)
-    setIsLoading(false)
+    try {
+      const response = await searchTechnologies({
+        query: searchQuery,
+        mode: searchMode,
+        filters,
+        sortBy,
+        page: 1,
+        limit: 20,
+      })
+      
+      setResults(response.results)
+      setTotal(response.total)
+      setHasMore(response.hasMore)
+      
+      // Save to search history (optional - requires user ID)
+      // await saveSearchHistory('user-id', searchQuery, filters)
+      
+    } catch (error) {
+      console.error("Search failed:", error)
+      setResults([])
+      setTotal(0)
+      setHasMore(false)
+    } finally {
+      setIsLoading(false)
+    }
   }
 
   const handleLoadMore = async () => {
-    if (!hasMore || isLoading) return
+    if (!hasMore || isLoading || !query) return
     
     setIsLoading(true)
-    setPage(prev => prev + 1)
+    const nextPage = page + 1
     
-    // Simulate API call for next page
-    await new Promise(resolve => setTimeout(resolve, 500))
-    
-    // Mock pagination
-    setResults(prev => [...prev, ...mockSearchResults.slice(0, 3)])
-    setIsLoading(false)
+    try {
+      const response = await searchTechnologies({
+        query,
+        mode: searchMode,
+        filters,
+        sortBy,
+        page: nextPage,
+        limit: 20,
+      })
+      
+      setResults(prev => [...prev, ...response.results])
+      setPage(nextPage)
+      setHasMore(response.hasMore)
+      
+    } catch (error) {
+      console.error("Load more failed:", error)
+    } finally {
+      setIsLoading(false)
+    }
   }
 
-  const handleSaveQuery = () => {
-    // Save current query as alert
-    console.log("Saving query:", query, filters)
+  const handleApplyFilters = () => {
+    if (query) {
+      handleSearch(query)
+    }
   }
+
+  const handleSaveQuery = async () => {
+    if (!query) return
+    
+    const alertName = prompt("Name this search alert:")
+    if (!alertName) return
+    
+    const frequency = prompt("Frequency (daily/weekly/monthly):", "weekly") as any
+    
+    try {
+      const result = await saveSearchAlert(
+        'user-id', // Replace with actual user ID
+        alertName,
+        query,
+        filters,
+        frequency
+      )
+      
+      if (result.success) {
+        alert("Search alert created successfully!")
+      }
+    } catch (error) {
+      console.error("Failed to save alert:", error)
+      alert("Failed to create search alert")
+    }
+  }
+
+  const handleExport = async () => {
+    if (results.length === 0) {
+      alert("No results to export")
+      return
+    }
+    
+    const format = prompt("Export format (csv/json):", "csv") as 'csv' | 'json'
+    if (!format) return
+    
+    try {
+      const blob = await exportSearchResults(results, format)
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `search-results-${Date.now()}.${format}`
+      document.body.appendChild(a)
+      a.click()
+      document.body.removeChild(a)
+      URL.revokeObjectURL(url)
+    } catch (error) {
+      console.error("Export failed:", error)
+      alert("Failed to export results")
+    }
+  }
+
+  // Update results when sort changes
+  useEffect(() => {
+    if (query && results.length > 0) {
+      handleSearch(query)
+    }
+  }, [sortBy])
 
   return (
     <div className="flex h-screen overflow-hidden">
@@ -72,6 +169,7 @@ export default function SearchPage() {
           viewMode={viewMode}
           setViewMode={setViewMode}
           onSaveQuery={handleSaveQuery}
+          onExport={handleExport}
         />
 
         {/* Search Bar */}
@@ -84,6 +182,13 @@ export default function SearchPage() {
             onSearch={handleSearch}
             isLoading={isLoading}
           />
+          
+          {/* Search Stats */}
+          {total > 0 && (
+            <div className="mt-2 text-sm text-muted-foreground">
+              Found {total.toLocaleString()} results in {searchMode} mode
+            </div>
+          )}
         </div>
 
         {/* Main Content Area */}
@@ -92,7 +197,7 @@ export default function SearchPage() {
           <FilterPanel
             filters={filters}
             setFilters={setFilters}
-            onApply={() => handleSearch(query)}
+            onApply={handleApplyFilters}
           />
 
           {/* Results Area */}
