@@ -1,7 +1,6 @@
-// components/dashboard/charts/PatentChart.tsx
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, useCallback, useMemo } from "react"
 import { Maximize2 } from "lucide-react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
@@ -17,6 +16,7 @@ import {
 } from "recharts"
 import { mockPatentData } from "@/lib/mock-data"
 
+// --- Type Definitions ---
 interface PatentData {
   date: string;
   filings: number;
@@ -27,6 +27,36 @@ interface PatentChartProps {
   timeRange: string;
 }
 
+// --- Helper Functions (Moved outside component for stability) ---
+
+const mergePatentData = (mock: PatentData[], db: PatentData[]): PatentData[] => {
+  const mergedMap = new Map<string, PatentData>();
+  (Array.isArray(mock) ? mock : []).forEach(item => {
+    if (item?.date) mergedMap.set(item.date, item);
+  });
+  (Array.isArray(db) ? db : []).forEach(item => {
+    if (item?.date) mergedMap.set(item.date, item);
+  });
+  return Array.from(mergedMap.values())
+    .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+};
+
+const filterByTimeRange = (inputData: PatentData[], range: string): PatentData[] => {
+  const days = range === "7d" ? 7 : range === "30d" ? 30 : 365;
+  const cutoffDate = new Date();
+  cutoffDate.setDate(cutoffDate.getDate() - days);
+
+  return (Array.isArray(inputData) ? inputData : []).filter(item => {
+    try {
+      const itemDate = new Date(item.date);
+      return !isNaN(itemDate.getTime()) && itemDate >= cutoffDate;
+    } catch {
+      return false;
+    }
+  });
+};
+
+// --- Main Component ---
 export default function PatentChart({ timeRange }: PatentChartProps) {
   const [data, setData] = useState<PatentData[]>(
     Array.isArray(mockPatentData) ? (mockPatentData as PatentData[]) : []
@@ -34,104 +64,77 @@ export default function PatentChart({ timeRange }: PatentChartProps) {
   const [loading, setLoading] = useState(false);
   const [source, setSource] = useState<'mock' | 'database' | 'hybrid'>('mock');
 
-  // Client-only timestamp for "Updated"
-  const [updatedAt, setUpdatedAt] = useState<string>(() =>
-    typeof window !== "undefined" ? new Date().toLocaleTimeString() : ""
-  );
+  // 🐛 FIX 1: Initialize updatedAt to the server's expected placeholder ("—") 
+  // to prevent hydration mismatch.
+  const [updatedAt, setUpdatedAt] = useState<string>("—"); 
+  
+  // Memoized safe data access
+  const safeData = useMemo(() => (Array.isArray(data) ? data : []), [data]);
 
-  useEffect(() => {
-    async function fetchPatentData() {
-      setLoading(true);
+  const fetchPatentData = useCallback(async () => {
+    setLoading(true);
 
-      try {
-        const response = await fetch(`/api/dashboard/analytics/patents?timeRange=${timeRange}`);
+    try {
+      const response = await fetch(`/api/dashboard/analytics/patents?timeRange=${timeRange}`);
 
-        if (response.ok) {
-          const result = await response.json();
-          const dbData: PatentData[] = Array.isArray(result?.data) ? result.data : [];
+      if (response.ok) {
+        const result = await response.json();
+        const dbData: PatentData[] = Array.isArray(result?.data) ? result.data : [];
 
-          if (dbData.length > 0) {
-            // Database data available - merge with mock data
-            const merged = mergePatentData(mockPatentData as PatentData[], dbData);
-            setData(filterByTimeRange(merged, timeRange));
-            setSource('hybrid');
-          } else {
-            // No database data - use mock
-            setData(filterByTimeRange(mockPatentData as PatentData[], timeRange));
-            setSource('mock');
-          }
+        if (dbData.length > 0) {
+          const merged = mergePatentData(mockPatentData as PatentData[], dbData);
+          setData(filterByTimeRange(merged, timeRange));
+          setSource('hybrid');
         } else {
-          // API failed - fallback to mock data
-          console.warn('Patents API failed, using mock data');
           setData(filterByTimeRange(mockPatentData as PatentData[], timeRange));
           setSource('mock');
         }
-      } catch (error) {
-        console.error('Error fetching patent data:', error);
-        // Error - fallback to mock data
+      } else {
+        console.warn('Patents API failed, using mock data');
         setData(filterByTimeRange(mockPatentData as PatentData[], timeRange));
         setSource('mock');
-      } finally {
-        setLoading(false);
       }
+    } catch (error) {
+      console.error('Error fetching patent data:', error);
+      setData(filterByTimeRange(mockPatentData as PatentData[], timeRange));
+      setSource('mock');
+    } finally {
+      setLoading(false);
     }
-
-    fetchPatentData();
   }, [timeRange]);
 
-  // Update updatedAt when data or timeRange changes
+  // Effect to run the fetch when timeRange changes
   useEffect(() => {
-    setUpdatedAt(typeof window !== "undefined" ? new Date().toLocaleTimeString() : "");
+    fetchPatentData();
+  }, [fetchPatentData]);
+
+  // 🐛 FIX 2 & 3: Initial time set after hydration, and then updated on data/timerange change.
+  // We combine the two original effects into one for `updatedAt`.
+  useEffect(() => {
+    // Only set time if we are in the browser
+    if (typeof window !== "undefined") {
+      setUpdatedAt(new Date().toLocaleTimeString());
+    }
   }, [data, timeRange]);
 
   // Optional: refresh updatedAt every minute to keep the label fresh
   useEffect(() => {
     const id = setInterval(() => {
-      setUpdatedAt(new Date().toLocaleTimeString());
+      // Ensure we only run this in the browser
+      if (typeof window !== "undefined") {
+          setUpdatedAt(new Date().toLocaleTimeString());
+      }
     }, 60_000);
     return () => clearInterval(id);
-  }, []);
+  }, []); // Runs once on mount
 
-  // Helper function to merge mock and database data
-  const mergePatentData = (mock: PatentData[], db: PatentData[]): PatentData[] => {
-    const mergedMap = new Map<string, PatentData>();
+  // Calculate totals for summary (defensive, uses useMemo for efficiency)
+  const { totalFilings, totalCitations } = useMemo(() => {
+    const filings = safeData.reduce((sum, item) => sum + (Number(item?.filings) || 0), 0);
+    const citations = safeData.reduce((sum, item) => sum + (Number(item?.citations) || 0), 0);
+    return { totalFilings: filings, totalCitations: citations };
+  }, [safeData]);
 
-    // Add mock data
-    (Array.isArray(mock) ? mock : []).forEach(item => {
-      if (item?.date) mergedMap.set(item.date, item);
-    });
-
-    // Override/add database data
-    (Array.isArray(db) ? db : []).forEach(item => {
-      if (item?.date) mergedMap.set(item.date, item);
-    });
-
-    // Convert back to array and sort by date ascending
-    return Array.from(mergedMap.values())
-      .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
-  };
-
-  // Filter data based on time range
-  const filterByTimeRange = (inputData: PatentData[], range: string): PatentData[] => {
-    const days = range === "7d" ? 7 : range === "30d" ? 30 : 365;
-    const cutoffDate = new Date();
-    cutoffDate.setDate(cutoffDate.getDate() - days);
-
-    return (Array.isArray(inputData) ? inputData : []).filter(item => {
-      try {
-        return new Date(item.date) >= cutoffDate;
-      } catch {
-        return false;
-      }
-    });
-  };
-
-  // Defensive data usage
-  const safeData = Array.isArray(data) ? data : [];
-
-  // Calculate totals for summary (defensive)
-  const totalFilings = safeData.reduce((sum, item) => sum + (Number(item?.filings) || 0), 0);
-  const totalCitations = safeData.reduce((sum, item) => sum + (Number(item?.citations) || 0), 0);
 
   return (
     <Card className="col-span-2">

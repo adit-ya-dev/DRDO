@@ -54,6 +54,7 @@ export default function FundingChart({ timeRange }: FundingChartProps) {
   }
 
   const filteredData = filterByTimeRange(data, timeRange)
+  const purple = "#8b5cf6" // purple color
 
   return (
     <Card className="col-span-2">
@@ -72,15 +73,15 @@ export default function FundingChart({ timeRange }: FundingChartProps) {
             <XAxis
               dataKey="month"
               className="text-xs"
-              stroke="hsl(var(--foreground))"
-              tick={{ fill: "hsl(var(--foreground))" }}
+              stroke={purple}
+              tick={{ fill: purple }}
             />
 
             <YAxis
               className="text-xs"
               width={60}
-              stroke="hsl(var(--foreground))"
-              tick={{ fill: "hsl(var(--foreground))" }}
+              stroke={purple}
+              tick={{ fill: purple }}
               tickFormatter={(value) =>
                 `$${(value / 1_000_000).toFixed(0)}M`
               }
@@ -93,20 +94,20 @@ export default function FundingChart({ timeRange }: FundingChartProps) {
               ]}
               contentStyle={{
                 backgroundColor: "hsl(var(--popover))",
-                border: "1px solid hsl(var(--border))",
+                border: `1px solid hsl(var(--border))`,
                 borderRadius: "8px"
               }}
             />
 
-            {/* ✅ Single green line */}
+            {/* ✅ Purple line */}
             <Line
               type="monotone"
               dataKey="amount"
-              stroke="#22c55e"   // green line
+              stroke={purple}       // purple line
               strokeWidth={2.5}
               dot={{
                 r: 4,
-                fill: "#22c55e",
+                fill: purple,
                 strokeWidth: 0
               }}
               activeDot={{ r: 6 }}

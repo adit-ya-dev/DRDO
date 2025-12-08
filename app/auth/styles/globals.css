@@ -1,0 +1,143 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Custom scrollbar for black & white theme */
+@layer base {
+  * {
+    @apply border-gray-200;
+  }
+  
+  body {
+    @apply bg-black text-white;
+  }
+
+  /* Custom scrollbar */
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  ::-webkit-scrollbar-track {
+    @apply bg-black;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    @apply bg-gray-600 rounded-lg;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    @apply bg-gray-500;
+  }
+
+  /* Firefox scrollbar */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: #4B5563 #000000;
+  }
+}
+
+/* Custom utilities for IntelForge */
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+
+  .animate-fade-in {
+    animation: fadeIn 0.3s ease-in;
+  }
+
+  @keyframes fadeIn {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  /* Focus visible styles for accessibility */
+  .focus-ring {
+    @apply focus:outline-none focus:ring-2 focus:ring-black focus:ring-offset-2 focus:ring-offset-white;
+  }
+
+  /* Button hover effect */
+  .btn-hover-lift {
+    @apply transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg;
+  }
+}
+
+/* Component-specific styles */
+@layer components {
+  .auth-input {
+    @apply w-full px-4 py-3 border border-gray-300 rounded-lg 
+           focus:outline-none focus:ring-2 focus:ring-black 
+           focus:border-transparent transition-all 
+           text-black bg-white placeholder:text-gray-400;
+  }
+
+  .auth-button {
+    @apply w-full bg-black text-white py-3 rounded-lg 
+           font-medium hover:bg-gray-800 transition-colors 
+           disabled:opacity-50 disabled:cursor-not-allowed
+           focus:outline-none focus:ring-2 focus:ring-black 
+           focus:ring-offset-2;
+  }
+
+  .auth-card {
+    @apply bg-white rounded-lg p-8 shadow-2xl border border-gray-200;
+  }
+
+  .message-success {
+    @apply mb-4 p-3 rounded-lg text-sm bg-gray-100 
+           text-black border border-gray-300;
+  }
+
+  .message-error {
+    @apply mb-4 p-3 rounded-lg text-sm bg-black 
+           text-white border border-gray-800;
+  }
+
+  .dashboard-card {
+    @apply bg-white rounded-lg p-8 shadow-lg 
+           border border-gray-100 hover:shadow-xl 
+           transition-shadow duration-200;
+  }
+
+  .stat-card {
+    @apply bg-white rounded-lg p-6 shadow-lg 
+           border border-gray-100;
+  }
+}
+
+/* Print styles */
+@media print {
+  body {
+    @apply bg-white text-black;
+  }
+
+  .no-print {
+    display: none;
+  }
+}
+
+/* Dark mode override (if you want to add dark mode later) */
+@media (prefers-color-scheme: dark) {
+  /* Keep black and white theme regardless of system preference */
+  body {
+    @apply bg-black text-white;
+  }
+}
+
+/* Reduced motion for accessibility */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
