@@ -1,15 +1,19 @@
 'use client';
-
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import { supabase } from '@/lib/supabase';
 
 export default function Home() {
   const router = useRouter();
 
   useEffect(() => {
-    // Immediately redirect to dashboard
-    router.push('/dashboard');
-  }, [router]);
+    checkAuth();
+  }, []);
+
+  async function checkAuth() {
+    const { data: { user } } = await supabase.auth.getUser();
+    router.push(user ? '/dashboard' : '/auth');
+  }
 
   return (
     <div className="min-h-screen flex items-center justify-center">
