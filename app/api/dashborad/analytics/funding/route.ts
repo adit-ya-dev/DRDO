@@ -6,11 +6,11 @@ function generateFundingData(months: number) {
   const data = [];
   const today = new Date();
   const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  
+
   for (let i = months - 1; i >= 0; i--) {
     const date = new Date(today);
     date.setMonth(date.getMonth() - i);
-    
+
     data.push({
       id: `funding-${i}`,
       month: monthNames[date.getMonth()],
@@ -20,7 +20,7 @@ function generateFundingData(months: number) {
       created_at: date.toISOString()
     });
   }
-  
+
   return data;
 }
 
@@ -57,10 +57,10 @@ export async function GET(request: NextRequest) {
     // Fallback to mock data
     const mockData = generateFundingData(months);
     return NextResponse.json({ data: mockData }, { status: 200 });
-    
+
   } catch (error: any) {
     console.error('Unexpected error:', error);
-    
+
     // Even on error, return mock data
     const mockData = generateFundingData(12);
     return NextResponse.json({ data: mockData }, { status: 200 });

@@ -3,13 +3,13 @@
 import { useEffect, useState } from "react"
 import { usePathname, useRouter } from "next/navigation"
 import { supabase } from '@/lib/supabase'
-import { 
-    AlertCircle, 
-    BarChart3, 
-    FileText, 
-    Home, 
-    Search, 
-    TrendingUp, 
+import {
+    AlertCircle,
+    BarChart3,
+    FileText,
+    Home,
+    Search,
+    TrendingUp,
     Database,
     Bell,
     GraduationCap,
@@ -17,10 +17,11 @@ import {
     User,
     Moon,
     Sun,
-    LogOut
+    LogOut,
+    MessageSquare,
 } from "lucide-react"
 
-import { 
+import {
     Sidebar,
     SidebarContent,
     SidebarGroup,
@@ -33,7 +34,7 @@ import {
     useSidebar,
 } from "./animate-ui/components/radix/sidebar"
 
-import { 
+import {
     DropdownMenu,
     DropdownMenuContent,
     DropdownMenuItem,
@@ -56,6 +57,7 @@ const items = [
     { title: "Reports", url: "/reports", icon: FileText },
     { title: "Admin", url: "/admin-ingestion", icon: Settings },
     { title: "Onboarding", url: "/onboarding", icon: GraduationCap },
+    { title: "AI Chat", url: "/pdf", icon: MessageSquare },
 ]
 
 export function AppSidebar() {
@@ -81,7 +83,7 @@ export function AppSidebar() {
 
     return (
         <Sidebar className="bg-white text-black dark:bg-slate-900 dark:text-white border-r border-border">
-            
+
             {/* ---------- HEADER ---------- */}
             <SidebarHeader>
                 <div className="flex items-center gap-3 px-4 py-2">
@@ -110,7 +112,6 @@ export function AppSidebar() {
                     <SidebarGroupContent>
                         <SidebarMenu>
                             {items.map((item) => {
-                                // Logic to determine if the link is active
                                 const isActive =
                                     pathname === item.url ||
                                     (pathname === "/" && item.title === "Dashboard")
@@ -118,11 +119,10 @@ export function AppSidebar() {
                                 return (
                                     <SidebarMenuItem key={item.title}>
                                         <SidebarMenuButton asChild>
-                                            {/* 🔑 FIX: Correctly structure the anchor tag as the single child when using asChild */}
-                                            <a 
+                                            <a
                                                 href={item.url}
                                                 className={`flex items-center gap-3 px-3 py-2 rounded-md text-sm transition-colors
-                                                    ${isActive 
+                                                    ${isActive
                                                         ? "bg-muted dark:bg-white/10 font-semibold"
                                                         : "text-foreground hover:bg-muted/60 dark:hover:bg-white/5"
                                                     }
@@ -202,8 +202,7 @@ export function AppSidebar() {
 
                                 <DropdownMenuSeparator />
 
-                                {/* LOG OUT BUTTON - NOW WITH FUNCTIONALITY */}
-                                <DropdownMenuItem 
+                                <DropdownMenuItem
                                     onClick={handleSignOut}
                                     className="flex items-center gap-2 text-red-600 dark:text-red-400 cursor-pointer"
                                 >

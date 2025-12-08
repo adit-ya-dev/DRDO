@@ -54,11 +54,11 @@ export default function FundingChart({ timeRange }: FundingChartProps) {
   }
 
   const filteredData = filterByTimeRange(data, timeRange)
-  const purple = "#8b5cf6" // purple color
+  const purple = "#3696e5ff" // purple color
 
   return (
     <Card className="col-span-2">
-      <CardHeader>
+      <CardHeader>s
         <CardTitle>Funding & Investment Trends</CardTitle>
         <CardDescription>
           Venture capital and R&D investments (in millions)
