@@ -57,8 +57,8 @@ export default function ScheduledRunsManager({
   const [scheduledRuns, setScheduledRuns] = useState<ScheduledRun[]>([
     {
       id: "1",
-      name: "Weekly Quantum Computing Update",
-      technology: "Quantum Computing",
+      name: "Weekly UPI Adoption Forecast",
+      technology: "UPI (Unified Payments Interface)",
       model: "TechGrowth Pro",
       frequency: "weekly",
       nextRun: "2025-11-27T09:00:00",
@@ -82,8 +82,8 @@ export default function ScheduledRunsManager({
     },
     {
       id: "2",
-      name: "Monthly AI Market Analysis",
-      technology: "Generative AI",
+      name: "Monthly Tejas Fighter Development Forecast",
+      technology: "Tejas Mk2 Fighter Aircraft",
       model: "Bass Model Enhanced",
       frequency: "monthly",
       nextRun: "2025-12-01T10:00:00",
@@ -106,8 +106,8 @@ export default function ScheduledRunsManager({
     },
     {
       id: "3",
-      name: "Daily Battery Tech Monitor",
-      technology: "Solid-State Batteries",
+      name: "Daily Ola Electric Battery Monitor",
+      technology: "Ola Electric Battery Technology",
       model: "S-Curve Predictor",
       frequency: "daily",
       nextRun: "2025-11-21T08:00:00",
@@ -166,9 +166,9 @@ export default function ScheduledRunsManager({
       prev.map((run) =>
         run.id === runId
           ? {
-              ...run,
-              status: run.status === "active" ? "paused" : "active",
-            }
+            ...run,
+            status: run.status === "active" ? "paused" : "active",
+          }
           : run
       )
     );

@@ -70,19 +70,19 @@ export default function ForecastControls({
 
   const handleRunForecast = async () => {
     setIsRunning(true);
-    // Simulate API call
     await new Promise((resolve) => setTimeout(resolve, 2000));
     onForecastRun(selectedModel, selectedScenario);
     setIsRunning(false);
   };
 
-  const getAccuracyColor = (score: number) => {
+  const getAccuracyColor = (score?: number) => {
+    if (score === undefined || score === null) return "text-muted-foreground";
     if (score >= 80) return "text-green-500";
     if (score >= 60) return "text-yellow-500";
     return "text-orange-500";
   };
 
-  const currentScenario = model.scenarios.find(
+  const currentScenario = model.scenarios?.find(
     (s) => s.scenario === selectedScenario
   );
 
@@ -98,15 +98,13 @@ export default function ForecastControls({
             Re-run forecasts with different models and scenarios
           </p>
         </div>
-
         <button
           onClick={handleRunForecast}
           disabled={isRunning}
-          className={`flex items-center gap-2 px-4 py-2 rounded-md font-medium transition-colors ${
-            isRunning
+          className={`flex items-center gap-2 px-4 py-2 rounded-md font-medium transition-colors ${isRunning
               ? "bg-muted text-muted-foreground cursor-not-allowed"
               : "bg-primary text-primary-foreground hover:bg-primary/90"
-          }`}
+            }`}
         >
           {isRunning ? (
             <>
@@ -131,21 +129,30 @@ export default function ForecastControls({
           </div>
           <div className="font-semibold text-foreground">{model.name}</div>
           <div className="text-xs text-muted-foreground mt-1">
-            v{model.version}
+            v{model.version ?? "1.0"}
           </div>
         </div>
 
+        {/* Fixed Accuracy Card */}
         <div className="bg-muted/50 rounded-lg p-4">
           <div className="flex items-center gap-2 mb-2">
             <CheckCircle2 className="h-4 w-4 text-muted-foreground" />
             <span className="text-xs text-muted-foreground">Accuracy Score</span>
           </div>
-          <div className={`text-2xl font-bold ${getAccuracyColor(model.accuracy.score)}`}>
-            {model.accuracy.score}%
-          </div>
-          <div className="text-xs text-muted-foreground mt-1">
-            ±{model.accuracy.historicalError}% error
-          </div>
+          {model.accuracy?.score != null ? (
+            <>
+              <div className={`text-2xl font-bold ${getAccuracyColor(model.accuracy.score)}`}>
+                {model.accuracy.score}%
+              </div>
+              <div className="text-xs text-muted-foreground mt-1">
+                ±{model.accuracy.historicalError ?? 0}% historical error
+              </div>
+            </>
+          ) : (
+            <div className="text-2xl font-bold text-muted-foreground">
+              Not Available
+            </div>
+          )}
         </div>
 
         <div className="bg-muted/50 rounded-lg p-4">
@@ -154,11 +161,13 @@ export default function ForecastControls({
             <span className="text-xs text-muted-foreground">Last Updated</span>
           </div>
           <div className="font-semibold text-foreground">
-            {new Date(model.lastRun).toLocaleDateString()}
+            {model.lastRun ? new Date(model.lastRun).toLocaleDateString() : "Never"}
           </div>
-          <div className="text-xs text-muted-foreground mt-1">
-            {new Date(model.lastRun).toLocaleTimeString()}
-          </div>
+          {model.lastRun && (
+            <div className="text-xs text-muted-foreground mt-1">
+              {new Date(model.lastRun).toLocaleTimeString()}
+            </div>
+          )}
         </div>
       </div>
 
@@ -172,11 +181,10 @@ export default function ForecastControls({
             <button
               key={option.value}
               onClick={() => setSelectedModel(option.value)}
-              className={`p-4 rounded-lg border text-left transition-all ${
-                selectedModel === option.value
+              className={`p-4 rounded-lg border text-left transition-all ${selectedModel === option.value
                   ? "bg-primary/10 border-primary ring-2 ring-primary/30"
                   : "bg-card border-border hover:border-muted-foreground/30"
-              }`}
+                }`}
             >
               <div className="font-medium text-foreground mb-1">
                 {option.label}
@@ -199,11 +207,10 @@ export default function ForecastControls({
             <button
               key={option.value}
               onClick={() => setSelectedScenario(option.value)}
-              className={`p-4 rounded-lg border text-left transition-all ${
-                selectedScenario === option.value
+              className={`p-4 rounded-lg border text-left transition-all ${selectedScenario === option.value
                   ? "bg-primary/10 border-primary ring-2 ring-primary/30"
                   : "bg-card border-border hover:border-muted-foreground/30"
-              }`}
+                }`}
             >
               <div className={`font-medium mb-1 ${option.color}`}>
                 {option.label}
@@ -224,9 +231,8 @@ export default function ForecastControls({
               currentScenario.scenario.slice(1)}{" "}
             Scenario Predictions
           </h3>
-
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
-            {currentScenario.predictions.map((pred, idx) => (
+            {currentScenario.predictions?.map((pred, idx) => (
               <div key={idx} className="text-center">
                 <div className="text-xs text-muted-foreground mb-1">
                   {pred.date}
@@ -242,13 +248,12 @@ export default function ForecastControls({
               </div>
             ))}
           </div>
-
           <div className="pt-3 border-t border-border">
             <div className="text-xs font-medium text-foreground mb-2">
               Key Assumptions:
             </div>
             <ul className="space-y-1">
-              {currentScenario.keyAssumptions.slice(0, 3).map((assumption, idx) => (
+              {(currentScenario.keyAssumptions || []).slice(0, 3).map((assumption, idx) => (
                 <li key={idx} className="flex items-start gap-2 text-xs text-muted-foreground">
                   <span className="text-primary mt-0.5">•</span>
                   <span>{assumption}</span>
@@ -278,7 +283,7 @@ export default function ForecastControls({
           )}
         </button>
 
-        {showExplanation && (
+        {showExplanation && model.explanation && (
           <div className="space-y-6">
             {/* Top Drivers */}
             <div>
@@ -286,16 +291,15 @@ export default function ForecastControls({
                 Top Drivers
               </h4>
               <div className="space-y-3">
-                {model.explanation.topDrivers.map((driver, idx) => (
+                {(model.explanation.topDrivers || []).map((driver, idx) => (
                   <div key={idx} className="p-3 bg-muted/50 rounded-lg">
                     <div className="flex items-start justify-between mb-2">
                       <span className="font-medium text-foreground">
                         {driver.factor}
                       </span>
                       <span
-                        className={`text-sm font-bold ${
-                          driver.impact > 0 ? "text-green-500" : "text-red-500"
-                        }`}
+                        className={`text-sm font-bold ${driver.impact > 0 ? "text-green-500" : "text-red-500"
+                          }`}
                       >
                         {driver.impact > 0 ? "+" : ""}
                         {driver.impact}
@@ -303,9 +307,8 @@ export default function ForecastControls({
                     </div>
                     <div className="w-full h-2 bg-muted rounded-full overflow-hidden mb-2">
                       <div
-                        className={`h-full ${
-                          driver.impact > 0 ? "bg-green-500" : "bg-red-500"
-                        }`}
+                        className={`h-full ${driver.impact > 0 ? "bg-green-500" : "bg-red-500"
+                          }`}
                         style={{ width: `${Math.abs(driver.impact)}%` }}
                       />
                     </div>
@@ -318,33 +321,37 @@ export default function ForecastControls({
             </div>
 
             {/* Methodology */}
-            <div>
-              <h4 className="text-sm font-semibold text-foreground mb-2">
-                Methodology
-              </h4>
-              <p className="text-sm text-muted-foreground">
-                {model.explanation.methodology}
-              </p>
-            </div>
+            {model.explanation.methodology && (
+              <div>
+                <h4 className="text-sm font-semibold text-foreground mb-2">
+                  Methodology
+                </h4>
+                <p className="text-sm text-muted-foreground">
+                  {model.explanation.methodology}
+                </p>
+              </div>
+            )}
 
             {/* Limitations */}
-            <div>
-              <h4 className="text-sm font-semibold text-foreground mb-2 flex items-center gap-2">
-                <AlertTriangle className="h-4 w-4 text-orange-500" />
-                Known Limitations
-              </h4>
-              <ul className="space-y-2">
-                {model.explanation.limitations.map((limitation, idx) => (
-                  <li
-                    key={idx}
-                    className="flex items-start gap-2 text-sm text-muted-foreground"
-                  >
-                    <span className="text-orange-500 mt-0.5">•</span>
-                    <span>{limitation}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
+            {model.explanation.limitations && model.explanation.limitations.length > 0 && (
+              <div>
+                <h4 className="text-sm font-semibold text-foreground mb-2 flex items-center gap-2">
+                  <AlertTriangle className="h-4 w-4 text-orange-500" />
+                  Known Limitations
+                </h4>
+                <ul className="space-y-2">
+                  {model.explanation.limitations.map((limitation, idx) => (
+                    <li
+                      key={idx}
+                      className="flex items-start gap-2 text-sm text-muted-foreground"
+                    >
+                      <span className="text-orange-500 mt-0.5">•</span>
+                      <span>{limitation}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
           </div>
         )}
       </div>
@@ -356,7 +363,7 @@ export default function ForecastControls({
           className="flex items-center justify-between w-full mb-4"
         >
           <h3 className="text-base font-semibold text-foreground">
-            Input Sources ({model.inputSources.length})
+            Input Sources ({model.inputSources?.length || 0})
           </h3>
           {showInputSources ? (
             <ChevronUp className="h-5 w-5 text-muted-foreground" />
@@ -365,7 +372,7 @@ export default function ForecastControls({
           )}
         </button>
 
-        {showInputSources && (
+        {showInputSources && model.inputSources && model.inputSources.length > 0 && (
           <div className="space-y-2">
             {model.inputSources.map((input) => (
               <div
@@ -383,7 +390,7 @@ export default function ForecastControls({
                 <div className="flex items-center gap-3">
                   <div className="text-right">
                     <div className="text-sm font-semibold text-foreground">
-                      {Math.round(input.weight * 100)}%
+                      {Math.round((input.weight || 0) * 100)}%
                     </div>
                     <div className="text-xs text-muted-foreground">weight</div>
                   </div>

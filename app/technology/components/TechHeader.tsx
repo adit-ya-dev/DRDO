@@ -3,14 +3,32 @@
 import { useState } from "react";
 import { Eye, EyeOff, Share2, Download, Bell, Clock } from "lucide-react";
 import { TechnologyMetadata } from "@/types/tech-detail";
+import { useRouter } from "next/navigation";
 
 interface TechHeaderProps {
   metadata: TechnologyMetadata;
   onWatchToggle: () => void;
 }
 
+const AVAILABLE_TECHNOLOGIES = [
+  { id: "upi", name: "UPI - Unified Payments Interface", icon: "💳" },
+  { id: "tejas", name: "Tejas Mk2 Fighter Aircraft", icon: "✈️" },
+  { id: "gaganyaan", name: "ISRO Gaganyaan Mission", icon: "🚀" },
+  { id: "ola-battery", name: "Ola Electric Battery Tech", icon: "🔋" },
+];
+
 export default function TechHeader({ metadata, onWatchToggle }: TechHeaderProps) {
   const [showShareMenu, setShowShareMenu] = useState(false);
+  const router = useRouter();
+
+  // Determine current tech ID from metadata name
+  const getCurrentTechId = () => {
+    if (metadata.name.includes("UPI")) return "upi";
+    if (metadata.name.includes("Tejas")) return "tejas";
+    if (metadata.name.includes("Gaganyaan")) return "gaganyaan";
+    if (metadata.name.includes("Ola")) return "ola-battery";
+    return "upi";
+  };
 
   const getConfidenceBadgeColor = (confidence: string) => {
     switch (confidence) {
@@ -45,6 +63,24 @@ export default function TechHeader({ metadata, onWatchToggle }: TechHeaderProps)
 
   return (
     <div className="bg-card border border-border rounded-lg p-6">
+      {/* Technology Selector */}
+      <div className="mb-6 pb-4 border-b border-border">
+        <label className="text-xs font-medium text-muted-foreground mb-2 block">
+          SELECT TECHNOLOGY TO TRACK
+        </label>
+        <select
+          value={getCurrentTechId()}
+          onChange={(e) => router.push(`/technology/${e.target.value}`)}
+          className="w-full md:w-auto px-4 py-2.5 rounded-lg border border-border bg-background hover:bg-muted transition-colors cursor-pointer font-medium text-sm"
+        >
+          {AVAILABLE_TECHNOLOGIES.map((tech) => (
+            <option key={tech.id} value={tech.id}>
+              {tech.icon} {tech.name}
+            </option>
+          ))}
+        </select>
+      </div>
+
       {/* Title Row */}
       <div className="flex items-start justify-between gap-4 mb-4">
         <div className="flex-1">
@@ -60,11 +96,10 @@ export default function TechHeader({ metadata, onWatchToggle }: TechHeaderProps)
         <div className="flex items-center gap-2">
           <button
             onClick={onWatchToggle}
-            className={`flex items-center gap-2 px-4 py-2 rounded-md border transition-colors ${
-              metadata.isWatched
-                ? "bg-primary text-primary-foreground border-primary hover:bg-primary/90"
-                : "bg-background text-foreground border-border hover:bg-muted"
-            }`}
+            className={`flex items-center gap-2 px-4 py-2 rounded-md border transition-colors ${metadata.isWatched
+              ? "bg-primary text-primary-foreground border-primary hover:bg-primary/90"
+              : "bg-background text-foreground border-border hover:bg-muted"
+              }`}
           >
             {metadata.isWatched ? (
               <>

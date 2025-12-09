@@ -53,7 +53,7 @@ export default function TechDetailPage({ params }: { params: { id: string } }) {
     // Simulate API calls
     const loadData = async () => {
       setLoading(true);
-      
+
       // Simulate network delay
       await new Promise(resolve => setTimeout(resolve, 800));
 
@@ -94,7 +94,7 @@ export default function TechDetailPage({ params }: { params: { id: string } }) {
 
   const handleEvidenceHighlight = (evidenceIds: string[]) => {
     setHighlightedEvidenceIds(evidenceIds);
-    
+
     // Auto-scroll to sources if evidence is clicked
     if (evidenceIds.length > 0) {
       const sourceListElement = document.getElementById("source-list");
@@ -141,7 +141,7 @@ export default function TechDetailPage({ params }: { params: { id: string } }) {
     <div className="min-h-screen bg-background">
       {/* Navigation */}
       <div className="border-b border-border bg-card">
-        <div className="container mx-auto px-4 py-3">
+        <div className="container mx-auto px-4 py-3 space-y-4">
           <button
             onClick={() => router.back()}
             className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
@@ -149,6 +149,33 @@ export default function TechDetailPage({ params }: { params: { id: string } }) {
             <ArrowLeft className="h-4 w-4" />
             Back to Tech Explorer
           </button>
+
+          {/* Technology Selector Pills */}
+          <div className="pb-2">
+            <div className="text-xs font-medium text-muted-foreground mb-2">
+              SWITCH TECHNOLOGY
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {[
+                { id: "upi", name: "UPI", icon: "💳" },
+                { id: "tejas", name: "Tejas Mk2", icon: "✈️" },
+                { id: "gaganyaan", name: "Gaganyaan", icon: "🚀" },
+                { id: "ola-battery", name: "Ola Battery", icon: "🔋" },
+              ].map((tech) => (
+                <button
+                  key={tech.id}
+                  onClick={() => router.push(`/technology/${tech.id}`)}
+                  className={`flex items-center gap-2 px-3 py-1.5 rounded-lg border text-sm font-medium transition-all ${(params.id || "upi") === tech.id
+                      ? 'bg-primary text-primary-foreground border-primary'
+                      : 'bg-background border-border hover:bg-muted hover:border-primary/50'
+                    }`}
+                >
+                  <span>{tech.icon}</span>
+                  <span>{tech.name}</span>
+                </button>
+              ))}
+            </div>
+          </div>
         </div>
       </div>
 

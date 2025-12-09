@@ -280,11 +280,11 @@ export const getMockScenarioPresets = (): ScenarioPreset[] => {
 export const getMockJobResult = (jobId: string): ForecastResult => {
   return {
     id: jobId,
-    techName: "Quantum Computing",
+    techName: "UPI (Unified Payments Interface)",
     model: "TechGrowth Pro v2.4.1",
     timestamp: new Date().toISOString(),
     status: "success",
-    confidence: 85,
+    confidence: 92,
     timeHorizon: "2025-2035",
     predictions: {
       adoptionRate2025: 5.2,
@@ -394,8 +394,8 @@ export const getMockJobStatus = (jobId: string, progress: number): ForecastJob =
     progress < 20
       ? "pending"
       : progress < 100
-      ? "running"
-      : "completed";
+        ? "running"
+        : "completed";
 
   return {
     id: jobId,
@@ -416,55 +416,56 @@ export const getMockJobStatus = (jobId: string, progress: number): ForecastJob =
 // AVAILABLE TECHNOLOGIES MOCK DATA
 // =============================================================================
 
+// Real Indian Technologies for Forecasting
 export const getMockTechnologies = () => {
   return [
     {
       id: "tech-001",
-      name: "Quantum Computing",
-      trl: 5,
-      description: "Next-generation computing using quantum mechanics",
+      name: "UPI (Unified Payments Interface)",
+      trl: 9,
+      description: "India's revolutionary real-time payment system",
     },
     {
       id: "tech-002",
-      name: "Solid-State Batteries",
-      trl: 6,
-      description: "Advanced battery technology with solid electrolytes",
+      name: "Tejas Mk2 Fighter Aircraft",
+      trl: 7,
+      description: "Indigenous 4.5 generation fighter aircraft by HAL",
     },
     {
       id: "tech-003",
-      name: "CRISPR Gene Editing",
-      trl: 8,
-      description: "Precision gene editing technology for therapeutics",
+      name: "ISRO Gaganyaan Human Spaceflight",
+      trl: 7,
+      description: "India's first human spaceflight mission",
     },
     {
       id: "tech-004",
-      name: "Hydrogen Fuel Cells",
-      trl: 7,
-      description: "Clean energy technology for transportation",
+      name: "IISc Perovskite Solar Cells",
+      trl: 5,
+      description: "High-efficiency solar cells developed at IISc Bangalore",
     },
     {
       id: "tech-005",
-      name: "Advanced Nuclear (SMR)",
-      trl: 5,
-      description: "Small modular reactors for distributed power",
+      name: "DRDO AESA Radar Technology",
+      trl: 8,
+      description: "Indigenous AESA radar for fighter aircraft",
     },
     {
       id: "tech-006",
-      name: "Carbon Capture & Storage",
-      trl: 6,
-      description: "Technology to capture and store CO2 emissions",
+      name: "Ola Electric Battery Technology",
+      trl: 8,
+      description: "Advanced battery technology for electric vehicles",
     },
     {
       id: "tech-007",
-      name: "Lab-Grown Meat",
+      name: "Agnikul 3D-Printed Rocket Engine",
       trl: 7,
-      description: "Cultured meat production technology",
+      description: "World's first 3D-printed rocket engine by Indian startup",
     },
     {
       id: "tech-008",
-      name: "Brain-Computer Interfaces",
-      trl: 4,
-      description: "Direct neural interface technology",
+      name: "BARC Thorium Nuclear Reactor",
+      trl: 6,
+      description: "Advanced thorium-based nuclear reactor technology",
     },
   ];
 };

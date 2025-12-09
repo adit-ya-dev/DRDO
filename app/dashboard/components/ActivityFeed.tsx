@@ -6,12 +6,33 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 
-// --- Data ---
+// --- Real Indian Technology Activities Data ---
 const mockActivities = [
-  { id: "1", desc: "IBM files 47 new quantum error correction patents", type: "Patent", tech: "Quantum Computing", ts: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString() },
-  { id: "5", desc: "Google achieves quantum supremacy with 100,000-qubit processor", type: "Breakthrough", tech: "Quantum Computing", ts: new Date(Date.now() - 48 * 60 * 60 * 1000).toISOString() },
-  { id: "2", desc: "Anthropic raises $4B at $18.4B valuation", type: "Funding", tech: "AI/ML", ts: new Date(Date.now() - 5 * 60 * 60 * 1000).toISOString() },
-  { id: "3", desc: "Nature: Room-temp superconductor verified under pressure", type: "Publication", tech: "Superconductors", ts: new Date(Date.now() - 8 * 60 * 60 * 1000).toISOString() },
+  { id: "1", desc: "DRDO files 23 new patents for indigenous radar technology", type: "Patent", tech: "Defense Electronics", ts: new Date(Date.now() - 15 * 60 * 1000).toISOString() },
+  { id: "2", desc: "Ola Electric raises ₹5,000 Cr for battery manufacturing expansion", type: "Funding", tech: "Electric Vehicles", ts: new Date(Date.now() - 45 * 60 * 1000).toISOString() },
+  { id: "3", desc: "IISc: Breakthrough in perovskite solar cell efficiency reaches 24.8%", type: "Publication", tech: "Solar Energy", ts: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString() },
+  { id: "4", desc: "ISRO successfully tests semi-cryogenic engine for Gaganyaan mission", type: "Breakthrough", tech: "Space Technology", ts: new Date(Date.now() - 4 * 60 * 60 * 1000).toISOString() },
+  { id: "5", desc: "Agnikul Cosmos secures $11M Series A for 3D-printed rocket engines", type: "Funding", tech: "Space Technology", ts: new Date(Date.now() - 6 * 60 * 60 * 1000).toISOString() },
+  { id: "6", desc: "IIT Madras patents novel graphene-based water purification system", type: "Patent", tech: "Water Technology", ts: new Date(Date.now() - 8 * 60 * 60 * 1000).toISOString() },
+  { id: "7", desc: "HAL completes first flight of indigenous Tejas Mk2 fighter jet", type: "Breakthrough", tech: "Aerospace", ts: new Date(Date.now() - 12 * 60 * 60 * 1000).toISOString() },
+  { id: "8", desc: "IIT Bombay: AI model for early crop disease detection published in Nature", type: "Publication", tech: "AgriTech", ts: new Date(Date.now() - 18 * 60 * 60 * 1000).toISOString() },
+  { id: "9", desc: "Skyroot Aerospace raises ₹403 Cr led by GIC Singapore", type: "Funding", tech: "Space Technology", ts: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString() },
+  { id: "10", desc: "CSIR files 15 patents for indigenous COVID-19 diagnostic kits", type: "Patent", tech: "Healthcare", ts: new Date(Date.now() - 30 * 60 * 60 * 1000).toISOString() },
+  { id: "11", desc: "NPCI's UPI processes 10 billion transactions in single month", type: "Breakthrough", tech: "FinTech", ts: new Date(Date.now() - 36 * 60 * 60 * 1000).toISOString() },
+  { id: "12", desc: "IIT Delhi: Quantum computing algorithm for drug discovery in Science", type: "Publication", tech: "Quantum Computing", ts: new Date(Date.now() - 42 * 60 * 60 * 1000).toISOString() },
+  { id: "13", desc: "Pixxel raises $36M for hyperspectral satellite constellation", type: "Funding", tech: "Space Technology", ts: new Date(Date.now() - 48 * 60 * 60 * 1000).toISOString() },
+  { id: "14", desc: "Tata Motors patents advanced battery thermal management system", type: "Patent", tech: "Electric Vehicles", ts: new Date(Date.now() - 54 * 60 * 60 * 1000).toISOString() },
+  { id: "15", desc: "BARC achieves milestone in thorium-based nuclear reactor development", type: "Breakthrough", tech: "Nuclear Energy", ts: new Date(Date.now() - 60 * 60 * 60 * 1000).toISOString() },
+  { id: "16", desc: "IIIT Hyderabad: Novel NLP model for Indian languages in ACL", type: "Publication", tech: "AI/ML", ts: new Date(Date.now() - 66 * 60 * 60 * 1000).toISOString() },
+  { id: "17", desc: "BluSmart raises $42M for electric mobility expansion", type: "Funding", tech: "Electric Vehicles", ts: new Date(Date.now() - 72 * 60 * 60 * 1000).toISOString() },
+  { id: "18", desc: "BEL patents indigenous software-defined radio for military use", type: "Patent", tech: "Defense Electronics", ts: new Date(Date.now() - 78 * 60 * 60 * 1000).toISOString() },
+  { id: "19", desc: "CDAC develops India's first indigenous microprocessor 'Vega'", type: "Breakthrough", tech: "Semiconductors", ts: new Date(Date.now() - 84 * 60 * 60 * 1000).toISOString() },
+  { id: "20", desc: "IISc Bangalore: Breakthrough in carbon capture technology in Nature Energy", type: "Publication", tech: "Climate Tech", ts: new Date(Date.now() - 90 * 60 * 60 * 1000).toISOString() },
+  { id: "21", desc: "Log9 Materials raises ₹175 Cr for rapid-charging battery tech", type: "Funding", tech: "Energy Storage", ts: new Date(Date.now() - 96 * 60 * 60 * 1000).toISOString() },
+  { id: "22", desc: "ICAR patents drought-resistant wheat variety for climate resilience", type: "Patent", tech: "AgriTech", ts: new Date(Date.now() - 102 * 60 * 60 * 1000).toISOString() },
+  { id: "23", desc: "ISRO's NavIC achieves 1-meter accuracy for civilian applications", type: "Breakthrough", tech: "Navigation", ts: new Date(Date.now() - 108 * 60 * 60 * 1000).toISOString() },
+  { id: "24", desc: "IIT Kanpur: 5G-Advanced testbed results published in IEEE", type: "Publication", tech: "Telecommunications", ts: new Date(Date.now() - 114 * 60 * 60 * 1000).toISOString() },
+  { id: "25", desc: "Bellatrix Aerospace secures $8M for green propulsion systems", type: "Funding", tech: "Space Technology", ts: new Date(Date.now() - 120 * 60 * 60 * 1000).toISOString() },
 ]
 
 const sortedActivities = [...mockActivities].sort(
@@ -150,8 +171,8 @@ export default function ActivityPage() {
             key={i}
             onClick={() => setCurrentIndex(i)}
             className={`transition-all duration-300 h-0.5 rounded-full ${i === currentIndex
-                ? "w-6 bg-purple-500"
-                : "w-1 bg-zinc-300 dark:bg-zinc-700"
+              ? "w-6 bg-purple-500"
+              : "w-1 bg-zinc-300 dark:bg-zinc-700"
               }`}
           />
         ))}

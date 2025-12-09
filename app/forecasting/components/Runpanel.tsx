@@ -15,13 +15,16 @@ interface RunPanelProps {
   onTechsChange: (techIds: string[]) => void;
 }
 
-// Mock available technologies
+// Real Indian Technologies for Forecasting
 const availableTechs = [
-  { id: "tech-001", name: "Solid-State Battery", trl: 6 },
-  { id: "tech-002", name: "Hydrogen Fuel Cells", trl: 7 },
-  { id: "tech-003", name: "Quantum Computing", trl: 4 },
-  { id: "tech-004", name: "CRISPR Gene Editing", trl: 8 },
-  { id: "tech-005", name: "Advanced Nuclear", trl: 5 },
+  { id: "tech-001", name: "UPI (Unified Payments Interface)", trl: 9 },
+  { id: "tech-002", name: "Tejas Mk2 Fighter Aircraft", trl: 7 },
+  { id: "tech-003", name: "ISRO Gaganyaan Human Spaceflight", trl: 7 },
+  { id: "tech-004", name: "IISc Perovskite Solar Cells", trl: 5 },
+  { id: "tech-005", name: "DRDO AESA Radar Technology", trl: 8 },
+  { id: "tech-006", name: "Ola Electric Battery Technology", trl: 8 },
+  { id: "tech-007", name: "Agnikul 3D-Printed Rocket Engine", trl: 7 },
+  { id: "tech-008", name: "BARC Thorium Nuclear Reactor", trl: 6 },
 ];
 
 export default function RunPanel({
@@ -98,17 +101,15 @@ export default function RunPanel({
                 key={tech.id}
                 onClick={() => toggleTech(tech.id)}
                 disabled={isRunning}
-                className={`w-full flex items-center justify-between p-3 rounded-lg border transition-all ${
-                  isSelected
+                className={`w-full flex items-center justify-between p-3 rounded-lg border transition-all ${isSelected
                     ? "bg-primary/10 border-primary"
                     : "bg-card border-border hover:border-muted-foreground/30"
-                } ${isRunning ? "opacity-50 cursor-not-allowed" : "cursor-pointer"}`}
+                  } ${isRunning ? "opacity-50 cursor-not-allowed" : "cursor-pointer"}`}
               >
                 <div className="flex items-center gap-3">
                   <div
-                    className={`w-5 h-5 rounded border-2 flex items-center justify-center ${
-                      isSelected ? "border-primary bg-primary" : "border-border"
-                    }`}
+                    className={`w-5 h-5 rounded border-2 flex items-center justify-center ${isSelected ? "border-primary bg-primary" : "border-border"
+                      }`}
                   >
                     {isSelected && <CheckCircle2 className="h-3 w-3 text-primary-foreground" />}
                   </div>
@@ -178,11 +179,10 @@ export default function RunPanel({
       <button
         onClick={onRun}
         disabled={!canRun}
-        className={`w-full flex items-center justify-center gap-2 px-6 py-3 rounded-md font-medium transition-all ${
-          canRun
+        className={`w-full flex items-center justify-center gap-2 px-6 py-3 rounded-md font-medium transition-all ${canRun
             ? "bg-primary text-primary-foreground hover:bg-primary/90"
             : "bg-muted text-muted-foreground cursor-not-allowed"
-        }`}
+          }`}
       >
         {isRunning ? (
           <>

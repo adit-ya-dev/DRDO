@@ -64,7 +64,7 @@ export default function ExportSchedulePanel({
       includeRawData: false,
       template: "executive-summary",
       filters: {
-        technologies: ["Quantum Computing", "AI"],
+        technologies: ["UPI (Unified Payments Interface)", "Tejas Mk2 Fighter"],
         minConfidence: 70,
       },
     },
@@ -160,9 +160,9 @@ export default function ExportSchedulePanel({
       prev.map((schedule) =>
         schedule.id === scheduleId
           ? {
-              ...schedule,
-              status: schedule.status === "active" ? "paused" : "active",
-            }
+            ...schedule,
+            status: schedule.status === "active" ? "paused" : "active",
+          }
           : schedule
       )
     );

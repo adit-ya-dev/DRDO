@@ -1,84 +1,82 @@
-// components/dashboard/charts/FundingChart.tsx
 "use client"
 
-import { useState } from "react"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle
-} from "@/components/ui/card"
-import {
-  PieChart,
-  Pie,
-  Cell,
-  Tooltip,
-  ResponsiveContainer
-} from "recharts"
-import { mockFundingData } from "@/lib/mock-data"
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 
-const COLORS = ["#7c3aed", "#22c55e", "#a855f7", "#4ade80", "#c084fc"]
+// --- Data ---
+const fundingData = [
+  { label: "AI/ML", value: 4000, percentage: 40, color: "hsl(142.1 76.2% 36.3%)" },
+  { label: "Quantum Computing", value: 3000, percentage: 30, color: "hsl(271 76.5% 59.9%)" },
+  { label: "Superconductors", value: 2000, percentage: 20, color: "hsl(14 100% 64.7%)" },
+  { label: "Other R&D", value: 1000, percentage: 10, color: "hsl(210 40% 96.1%)" },
+]
 
-export default function FundingChart() {
-  const [data] = useState(mockFundingData)
+// --- Pie Chart Component ---
+function PieChart({ data }: { data: typeof fundingData }) {
+  let gradient = ""
+  let start = 0
 
-  const pieData = data.slice(-5).map((item) => ({
-    name: item.month,
-    value: item.amount
-  }))
+  data.forEach((item, index) => {
+    const end = start + item.percentage
+    gradient += `${item.color} ${start}% ${end}%${
+      index < data.length - 1 ? ", " : ""
+    }`
+    start = end
+  })
 
   return (
-    <Card className="col-span-2">
-      <CardHeader>
-        <CardTitle className="text-white">
+    <div className="flex flex-col items-center w-full">
+      {/* Pie */}
+      <div
+        className="w-52 h-52 rounded-full border border-border shadow-xl"
+        style={{ backgroundImage: `conic-gradient(${gradient})` }}
+      />
+
+      {/* Legend */}
+      <div className="mt-6 w-full px-4 grid grid-cols-2 gap-2 text-sm">
+        {data.map((item) => (
+          <div key={item.label} className="flex items-center space-x-2">
+            <div
+              className="w-3 h-3 rounded-full"
+              style={{ backgroundColor: item.color }}
+            />
+            <span className="text-muted-foreground">
+              {item.label}:{" "}
+              <strong className="text-foreground">
+                {item.percentage}%
+              </strong>
+            </span>
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+// --- Main Widget ---
+export default function FundingDistributionChartWidget() {
+  return (
+    <Card className="w-[300px] h-[480px] border border-border shadow-lg bg-card text-foreground flex flex-col">
+      {/* Header */}
+      <CardHeader className="p-4 pb-2">
+        <CardTitle className="text-lg font-semibold">
           Funding Distribution
         </CardTitle>
-        <CardDescription className="text-white/80">
+        <CardDescription className="text-sm">
           Investment split by months
         </CardDescription>
       </CardHeader>
 
-      <CardContent>
-        <ResponsiveContainer width="100%" height={300}>
-          <PieChart>
-            <Pie
-              data={pieData}
-              dataKey="value"
-              nameKey="name"
-              innerRadius={70}
-              outerRadius={100}
-              paddingAngle={4}
-            >
-              {pieData.map((_, index) => (
-                <Cell
-                  key={index}
-                  fill={COLORS[index % COLORS.length]}
-                />
-              ))}
-            </Pie>
-
-            {/* White tooltip with dark background for contrast */}
-            <Tooltip
-              formatter={(value: number) =>
-                `$${(value / 1_000_000).toFixed(1)}M`
-              }
-              contentStyle={{
-                backgroundColor: "rgba(30, 30, 40, 0.95)",
-                border: "none",
-                borderRadius: "10px",
-                color: "white",
-                fontSize: "13px",
-              }}
-              labelStyle={{ color: "white" }}
-            />
-          </PieChart>
-        </ResponsiveContainer>
-
-        <div className="mt-3 text-center text-xs text-white">
-          Last {pieData.length} months funding overview
-        </div>
+      {/* Chart */}
+      <CardContent className="flex-1 flex flex-col items-center p-4 pt-2">
+        <PieChart data={fundingData} />
       </CardContent>
+
+      {/* Footer */}
+      <div className="p-4 pt-0 text-center">
+        <p className="text-xs text-muted-foreground">
+          Last 5 months funding overview
+        </p>
+      </div>
     </Card>
   )
 }

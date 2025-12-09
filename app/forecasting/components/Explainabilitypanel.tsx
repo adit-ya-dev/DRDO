@@ -65,9 +65,9 @@ export default function ExplainabilityPanel({
       description:
         "Strong increase in patent filings indicates active innovation and R&D investment",
       examples: [
-        "245% increase in quantum computing patents (2020-2024)",
-        "Major tech companies filing defensive patents",
-        "Academic institutions contributing 40% of patents",
+        "340% increase in UPI transactions (2020-2024)",
+        "Major fintech companies building on UPI infrastructure",
+        "Government institutions contributing 60% of digital payment innovation"
       ],
     },
     {
@@ -264,11 +264,10 @@ export default function ExplainabilityPanel({
       <div className="flex border-b border-border">
         <button
           onClick={() => setActiveTab("features")}
-          className={`flex-1 px-4 py-3 text-sm font-medium transition-colors ${
-            activeTab === "features"
+          className={`flex-1 px-4 py-3 text-sm font-medium transition-colors ${activeTab === "features"
               ? "border-b-2 border-primary text-primary"
               : "text-muted-foreground hover:text-foreground"
-          }`}
+            }`}
         >
           <div className="flex items-center justify-center gap-2">
             <BarChart3 className="h-4 w-4" />
@@ -277,11 +276,10 @@ export default function ExplainabilityPanel({
         </button>
         <button
           onClick={() => setActiveTab("path")}
-          className={`flex-1 px-4 py-3 text-sm font-medium transition-colors ${
-            activeTab === "path"
+          className={`flex-1 px-4 py-3 text-sm font-medium transition-colors ${activeTab === "path"
               ? "border-b-2 border-primary text-primary"
               : "text-muted-foreground hover:text-foreground"
-          }`}
+            }`}
         >
           <div className="flex items-center justify-center gap-2">
             <Activity className="h-4 w-4" />
@@ -290,11 +288,10 @@ export default function ExplainabilityPanel({
         </button>
         <button
           onClick={() => setActiveTab("scenarios")}
-          className={`flex-1 px-4 py-3 text-sm font-medium transition-colors ${
-            activeTab === "scenarios"
+          className={`flex-1 px-4 py-3 text-sm font-medium transition-colors ${activeTab === "scenarios"
               ? "border-b-2 border-primary text-primary"
               : "text-muted-foreground hover:text-foreground"
-          }`}
+            }`}
         >
           <div className="flex items-center justify-center gap-2">
             <Lightbulb className="h-4 w-4" />
@@ -303,11 +300,10 @@ export default function ExplainabilityPanel({
         </button>
         <button
           onClick={() => setActiveTab("assumptions")}
-          className={`flex-1 px-4 py-3 text-sm font-medium transition-colors ${
-            activeTab === "assumptions"
+          className={`flex-1 px-4 py-3 text-sm font-medium transition-colors ${activeTab === "assumptions"
               ? "border-b-2 border-primary text-primary"
               : "text-muted-foreground hover:text-foreground"
-          }`}
+            }`}
         >
           <div className="flex items-center justify-center gap-2">
             <FileText className="h-4 w-4" />
@@ -465,13 +461,12 @@ export default function ExplainabilityPanel({
                 <div className="flex items-center justify-between">
                   <h4 className="font-semibold">{item.category}</h4>
                   <span
-                    className={`px-2 py-1 text-xs font-medium rounded ${
-                      item.confidence === "High"
+                    className={`px-2 py-1 text-xs font-medium rounded ${item.confidence === "High"
                         ? "bg-green-500/20 text-green-400"
                         : item.confidence === "Medium-High"
-                        ? "bg-blue-500/20 text-blue-400"
-                        : "bg-yellow-500/20 text-yellow-400"
-                    }`}
+                          ? "bg-blue-500/20 text-blue-400"
+                          : "bg-yellow-500/20 text-yellow-400"
+                      }`}
                   >
                     {item.confidence} Confidence
                   </span>

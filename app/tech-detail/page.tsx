@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { ArrowLeft } from "lucide-react";
 import { useRouter } from "next/navigation";
+
 import TechHeader from "./components/TechHeader";
 import EvidenceTimeline from "./components/EvidenceTimeline";
 import TRLProgressionTracker from "./components/TRLProgressionTracker";
@@ -14,7 +15,7 @@ import NotesCollaboration from "./components/NotesCollaboration";
 import ExportPanel from "./components/ExportPanel";
 import LoadingState from "./components/LoadingState";
 
-// Inline minimal type definitions
+// Type definitions (same as before)
 type TechnologyMetadata = {
   id: string;
   name: string;
@@ -52,6 +53,7 @@ type Comment = {
 
 export default function TechDetailPage() {
   const router = useRouter();
+
   const [loading, setLoading] = useState(true);
   const [metadata, setMetadata] = useState<TechnologyMetadata | null>(null);
   const [trlHistory, setTrlHistory] = useState<TRLHistoryEntry[]>([]);
@@ -62,25 +64,28 @@ export default function TechDetailPage() {
   const [hypeCurveData, setHypeCurveData] = useState<any>(null);
   const [forecastModel, setForecastModel] = useState<any>(null);
   const [comments, setComments] = useState<Comment[]>([]);
+  const [timelineEvents, setTimelineEvents] = useState<any[]>([]); // ← NEW STATE
+
   const [selectedSourceIds, setSelectedSourceIds] = useState<string[]>([]);
   const [highlightedEvidenceIds, setHighlightedEvidenceIds] = useState<string[]>([]);
+  const [currentTechId, setCurrentTechId] = useState<string>("upi");
 
   useEffect(() => {
     const loadData = async () => {
       setLoading(true);
-
-      // Simulate a network delay
-      await new Promise(resolve => setTimeout(resolve, 800));
+      await new Promise((r) => setTimeout(r, 800));
 
       try {
-        // Dynamic import to load mock data
         const mockDataModule = await import("@/lib/tech-detail-mock-data");
 
-        const techDetail = mockDataModule.getMockTechDetail("tech-001");
-        const techSignals = mockDataModule.getMockTechSignals("tech-001");
-        const techSources = mockDataModule.getMockTechSources("tech-001");
-        const graphData = mockDataModule.getMockKnowledgeGraph("tech-001");
-        const forecastData = mockDataModule.getMockForecast("tech-001");
+        const techDetail = mockDataModule.getMockTechDetail(currentTechId);
+        const techSignals = mockDataModule.getMockTechSignals(currentTechId);
+        const techSources = mockDataModule.getMockTechSources(currentTechId);
+        const graphData = mockDataModule.getMockKnowledgeGraph(currentTechId);
+        const forecastData = mockDataModule.getMockForecast(currentTechId);
+
+        // ← NOW SAFE: get timeline events here
+        const events = mockDataModule.getMockTimelineEvents?.(currentTechId) || [];
 
         setMetadata(techDetail.metadata);
         setTrlHistory(techDetail.trlHistory);
@@ -91,35 +96,34 @@ export default function TechDetailPage() {
         setHypeCurveData(forecastData.hypeCurve);
         setForecastModel(forecastData.model);
         setComments(mockDataModule.mockComments || []);
+        setTimelineEvents(events); // ← store it in state
       } catch (error) {
-        console.error("Error loading mock data:", error);
-        // Fallback data for demonstration if mock fails
+        console.error("Failed to load mock data:", error);
+        // Fallback minimal data
         setMetadata({
-          id: "tech-001",
-          name: "Solid-State Battery Technology",
-          canonicalSummary: "Next-generation battery technology using solid electrolytes.",
-          domains: ["Clean Energy", "Advanced Materials"],
-          currentTRL: 6,
-          confidence: "high",
+          id: "fallback",
+          name: "Example Technology",
+          canonicalSummary: "Demo technology data",
+          domains: ["Demo"],
+          currentTRL: 5,
+          confidence: "medium",
           lastUpdated: new Date().toISOString(),
           isWatched: false,
-          relatedTechCount: 23,
-          sourceCount: 487,
+          relatedTechCount: 0,
+          sourceCount: 0,
         });
+        setTimelineEvents([]); // prevent crash
+      } finally {
+        setLoading(false);
       }
-
-      setLoading(false);
     };
 
     loadData();
-  }, []);
+  }, [currentTechId]);
 
   const handleWatchToggle = () => {
     if (metadata) {
-      setMetadata({
-        ...metadata,
-        isWatched: !metadata.isWatched,
-      });
+      setMetadata({ ...metadata, isWatched: !metadata.isWatched });
     }
   };
 
@@ -129,13 +133,8 @@ export default function TechDetailPage() {
 
   const handleEvidenceHighlight = (evidenceIds: string[]) => {
     setHighlightedEvidenceIds(evidenceIds);
-
-    // Scroll to the source list when evidence is highlighted
     if (evidenceIds.length > 0) {
-      const sourceListElement = document.getElementById("source-list");
-      if (sourceListElement) {
-        sourceListElement.scrollIntoView({ behavior: "smooth", block: "start" });
-      }
+      document.getElementById("source-list")?.scrollIntoView({ behavior: "smooth" });
     }
   };
 
@@ -144,56 +143,66 @@ export default function TechDetailPage() {
     handleEvidenceHighlight(trlEntry.evidenceIds);
   };
 
-  const handleForecastRun = async (model: string, scenario: string) => {
-    // In a real application, this would call an API to run the forecast
-    console.log("Running forecast with model:", model, "scenario:", scenario);
+  const handleForecastRun = (model: string, scenario: string) => {
+    console.log("Running forecast:", model, scenario);
   };
 
-  if (loading) {
-    return <LoadingState />;
-  }
-
+  if (loading) return <LoadingState />;
   if (!metadata) {
     return (
-      <div className="min-h-screen w-full bg-background flex items-center justify-center p-4">
-        <div className="text-center max-w-md">
-          <h2 className="text-xl sm:text-2xl font-semibold text-foreground mb-2">
-            Technology Not Found
-          </h2>
-          <p className="text-sm sm:text-base text-muted-foreground mb-4">
-            The requested technology could not be loaded.
-          </p>
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-center">
+          <h2 className="text-2xl font-semibold">Technology Not Found</h2>
+          <p className="text-muted-foreground">Could not load data.</p>
         </div>
       </div>
     );
   }
 
+  const AVAILABLE_TECHNOLOGIES = [
+
+    { id: "ola-battery", name: "Ola Battery", icon: "" },
+  ];
+
   return (
-    <div className="min-h-screen w-full bg-background">
-      {/* Navigation - Sticky on mobile and desktop for persistent access */}
-      <div className="sticky top-0 z-40 border-b border-border bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/80">
-        <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 sm:py-3">
+    <div className="min-h-screen bg-background">
+      {/* Sticky Nav */}
+      <div className="sticky top-0 z-40 border-b bg-card/95 backdrop-blur">
+        <div className="max-w-7xl mx-auto px-4 py-3 space-y-3">
           <button
             onClick={() => router.back()}
-            className="flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm text-muted-foreground hover:text-foreground transition-colors"
+            className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
           >
-            <ArrowLeft className="h-3 w-3 sm:h-4 sm:w-4" />
-            {/* Optimized for responsiveness: full text on medium/larger screens, shorter on small screens */}
+            <ArrowLeft className="h-4 w-4" />
             <span className="hidden md:inline">Back to Tech Explorer</span>
             <span className="md:hidden">Back</span>
           </button>
+
+          <div>
+            <div className="text-xs font-medium text-muted-foreground mb-2">
+              SWITCH TECHNOLOGY
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {AVAILABLE_TECHNOLOGIES.map((tech) => (
+                <button
+                  key={tech.id}
+                  onClick={() => setCurrentTechId(tech.id)}
+                  className={`px-3 py-1.5 rounded-lg border text-sm font-medium transition-all ${currentTechId === tech.id
+                    ? "bg-primary text-primary-foreground border-primary"
+                    : "bg-background border-border hover:bg-muted"
+                    }`}
+                >
+                  <span>{tech.icon}</span> {tech.name}
+                </button>
+              ))}
+            </div>
+          </div>
         </div>
       </div>
 
-      {/* Main Content - Responsive Container */}
-      <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-6">
-        {/* Header Summary */}
-        <TechHeader
-          metadata={metadata}
-          onWatchToggle={handleWatchToggle}
-        />
+      <div className="max-w-7xl mx-auto px-4 py-6 space-y-6">
+        <TechHeader metadata={metadata} onWatchToggle={handleWatchToggle} />
 
-        {/* TRL Progression Tracker */}
         {trlHistory.length > 0 && (
           <TRLProgressionTracker
             trlHistory={trlHistory}
@@ -202,14 +211,13 @@ export default function TechDetailPage() {
           />
         )}
 
-        {/* Evidence Timeline */}
+        {/* FIXED: Now uses state, never undefined */}
         <EvidenceTimeline
-          techId="tech-001"
+          events={timelineEvents}
           onEvidenceHighlight={handleEvidenceHighlight}
           highlightedEvidenceIds={highlightedEvidenceIds}
         />
 
-        {/* Charts Area */}
         {signals && sCurveData && hypeCurveData && (
           <ChartsArea
             signals={signals}
@@ -218,23 +226,12 @@ export default function TechDetailPage() {
           />
         )}
 
-        {/* Knowledge Graph Viewer */}
-        {knowledgeGraph && (
-          <KnowledgeGraphViewer
-            graph={knowledgeGraph}
-            techId="tech-001"
-          />
-        )}
+        {knowledgeGraph && <KnowledgeGraphViewer graph={knowledgeGraph} techId={currentTechId} />}
 
-        {/* Forecast Controls */}
         {forecastModel && (
-          <ForecastControls
-            model={forecastModel}
-            onForecastRun={handleForecastRun}
-          />
+          <ForecastControls model={forecastModel} onForecastRun={handleForecastRun} />
         )}
 
-        {/* Source List */}
         {sources.length > 0 && (
           <SourceList
             sources={sources}
@@ -244,20 +241,11 @@ export default function TechDetailPage() {
           />
         )}
 
-        {/* Notes & Collaboration */}
-        <NotesCollaboration
-          comments={comments}
-          techId="tech-001"
-        />
+        <NotesCollaboration comments={comments} techId={currentTechId} />
 
-        {/* Export Panel */}
-        <ExportPanel
-          techId="tech-001"
-          techName={metadata.name}
-        />
+        <ExportPanel techId={currentTechId} techName={metadata.name} />
 
-        {/* Bottom Spacing for Mobile */}
-        <div className="h-8 sm:h-0" />
+        <div className="h-8" />
       </div>
     </div>
   );
